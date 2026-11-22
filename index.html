@@ -9,8 +9,8 @@
 <title>ECG Teaching Tool</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="vendor/three.min.js"></script>
+<script src="vendor/GLTFLoader.js"></script>
 
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -48,14 +48,25 @@ body{display:flex;flex-direction:column}
 }
 .hbtn.on{background:rgba(0,255,136,.12);border-color:rgba(0,255,136,.4);color:#00ff88}
 .hbtn.pause-on{background:rgba(255,187,51,.12);border-color:rgba(255,187,51,.4);color:#ffbb33}
+.cap-group{display:flex;align-items:center;min-width:0}
+.cap-print{max-width:0;opacity:0;margin:0;padding-left:0;padding-right:0;border-width:0;overflow:hidden;pointer-events:none;transform:translateX(8px);transition:max-width .28s ease,opacity .2s ease,padding .28s ease,margin .28s ease,transform .28s ease,border-width .28s}
+.cap-group.captured .cap-print{max-width:84px;opacity:1;margin-right:6px;padding:5px 10px;border-width:1px;pointer-events:auto;transform:none}
 .hbtn.snd-on{background:rgba(0,221,255,.10);border-color:rgba(0,221,255,.35);color:#00ddff}
 .main{display:flex;flex:1;overflow:hidden}
-.lp{width:306px;flex-shrink:0;display:flex;flex-direction:column;background:#0a1020;border-right:1px solid rgba(255,255,255,.07);overflow:hidden}
+.lp{position:relative;width:306px;flex-shrink:0;display:flex;flex-direction:column;background:#0a1020;border-right:1px solid rgba(255,255,255,.07);overflow:hidden}
+.lp-split{flex:0 0 8px;width:8px;min-width:0;min-height:0;align-self:stretch;position:relative;z-index:40;padding:0;border:0;background:transparent;cursor:col-resize;touch-action:none;appearance:none;-webkit-appearance:none}
+.lp-split:before{content:'';position:absolute;top:50%;left:2px;width:3px;height:42px;transform:translateY(-50%);border-radius:2px;background:rgba(255,255,255,.28)}
+.lp-split:hover:before,.lp-split.drag:before{background:#00ff88}
+.lp-split:focus-visible{outline:2px solid #00ff88;outline-offset:-2px}
 .hwrap{flex:1;min-height:0;position:relative;overflow:hidden;background:#020408;contain:strict;padding:0 12px;touch-action:none;-webkit-user-select:none;user-select:none}
 #hc{display:block;width:100%;height:100%;max-width:100%;max-height:100%;cursor:grab;touch-action:none}
 .horbit{position:absolute;inset:0;z-index:6;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #hc:active,.horbit:active{cursor:grabbing}
 .clab{position:absolute;font-size:9px;font-weight:700;padding:1px 6px;border-radius:4px;background:rgba(0,0,0,.75);border:1px solid rgba(255,255,255,.15);pointer-events:none;color:#dde}
+#viewLead{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);z-index:7;pointer-events:none;font-size:11px;font-weight:700;letter-spacing:.2px;padding:3px 8px;border-radius:4px;background:rgba(6,11,24,.86);border:1px solid rgba(0,255,136,.5);color:#00ff88;white-space:nowrap;max-width:calc(100% - 16px);overflow:hidden;text-overflow:ellipsis}
+#viewLead.horiz{border-color:rgba(0,221,255,.55);color:#8aefff}
+.p12cell.view-on{box-shadow:inset 0 0 0 2px #00ff88}
+.p12cell.view-on.horiz{box-shadow:inset 0 0 0 2px #00ddff}
 .hint{font-size:9px;color:rgba(255,255,255,.22);pointer-events:none;text-align:center;line-height:1.3}
 #errBox{display:none;position:absolute;inset:0;z-index:12;background:rgba(6,11,24,.95);color:#ff4466;font-size:12px;padding:20px;flex-direction:column;gap:8px;align-items:center;justify-content:center;text-align:center}
 .hfoot{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:6px 8px 8px;flex-shrink:0;background:#020408;border-top:1px solid rgba(255,255,255,.06)}
@@ -277,7 +288,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:13px;heigh
 #ischBar:not(.isch-step-terr) #ischTerrRow,
 #ischBar:not(.isch-step-terr) .isch-h{display:none}
 @media (prefers-reduced-motion:reduce){
-  #ischBar .isch,#murBar .mur{transition:none}
+  #ischBar .isch,#murBar .mur,.cap-print{transition:none}
   .orient-phone-body{animation:none}
 }
 #murBar:not(.mur-open) #murLesRow,
@@ -345,9 +356,14 @@ html,body{overscroll-behavior:none}
   .hnav{display:none;position:absolute;top:calc(100% + 4px);right:max(8px,env(safe-area-inset-right));flex-direction:column;align-items:stretch;gap:4px;min-width:210px;margin-left:0;padding:8px;background:#0e1630;border:1px solid rgba(255,255,255,.12);border-radius:10px;box-shadow:0 12px 32px rgba(0,0,0,.45);z-index:60}
   .hdr.menu-open .hnav{display:flex}
   .hnav .hbtn{width:100%;text-align:left;padding:10px 12px;font-size:13px}
+  .hnav .cap-group{width:100%}
+  .hnav .cap-group #btnPause{flex:1;width:auto}
+  .hnav .cap-group .cap-print{width:auto;text-align:center}
+  .cap-group.captured .cap-print{padding:10px 12px}
   .hdr.menu-open .hnav .m-only,.hnav .m-only{display:block}
   .hdr.menu-open ~ .nav-scrim,.nav-scrim.on{display:block}
   .main{flex-direction:column}
+  .lp-split{display:none}
   .lp{position:relative;width:100%;flex:1 1 0;height:auto;min-height:0;z-index:1;border-right:none;border-bottom:1px solid rgba(255,255,255,.1);border-radius:0;transform:none;box-shadow:none;padding-bottom:0}
   .sheet-hd,.hint,.rinfo,.trII,.phases{display:none}
   .hfoot{padding:4px 8px 6px}
@@ -424,6 +440,7 @@ html,body{overscroll-behavior:none}
   .imenu-btn,.mmenu-btn{min-height:0;padding:1px 6px;font-size:9px}
   .ischbar .ibtn,.murbar .ibtn{min-height:0;padding:1px 6px}
   .main{flex-direction:row}
+  .lp-split{display:block}
   .lp{flex:0 0 30%;width:30%;height:auto;min-height:0;border-bottom:none;border-right:1px solid rgba(255,255,255,.1)}
   .hwrap{padding:0}
   .phases,.rinfo,.hint,.sheet-hd,.tsub,.trII{display:none!important}
@@ -508,9 +525,11 @@ html,body{overscroll-behavior:none}
   <div class="hbrand"><div class="hicon">&#9829;</div><div><h1>ECG<span class="hfull"> Teaching Tool</span></h1><p>Healthcare Professional Edition</p></div></div>
   <div class="pulse-dot"></div>
   <nav class="hnav" id="hnav">
-    <button type="button" class="hbtn" id="btnPause">&#9646;&#9646; Pause ECG</button>
+    <div class="cap-group" id="capGroup">
+      <button type="button" class="hbtn cap-print" id="btnPrint" aria-hidden="true" tabindex="-1">Print</button>
+      <button type="button" class="hbtn" id="btnPause" aria-pressed="false">Capture ECG</button>
+    </div>
     <button type="button" class="hbtn" id="btnSound" aria-pressed="false">&#128263; Heart Sounds</button>
-    <button type="button" class="hbtn" id="btnAnnot">Annot</button>
     <button type="button" class="hbtn" id="btnGrid">Grid</button>
     <button type="button" class="hbtn m-only" id="btnSettingsM">&#9881; Settings</button>
   </nav>
@@ -536,6 +555,7 @@ html,body{overscroll-behavior:none}
     <div class="hwrap" id="hwrap">
       <canvas id="hc" role="img" aria-label="Animated three-dimensional heart"></canvas>
       <div class="horbit" id="horbit" aria-hidden="true"></div>
+      <div id="viewLead" aria-live="polite">Lead II · frontal plane</div>
       <div id="errBox"></div>
       <div id="ischBadge"></div>
       <div id="murBadge"></div>
@@ -548,7 +568,7 @@ html,body{overscroll-behavior:none}
     </div>
     <div class="hfoot">
       <button type="button" class="ctr-btn" id="btnCentre" title="Reset view">&#8853; Recentre</button>
-      <div class="hint" id="hHint">Drag to rotate &bull; Scroll to zoom</div>
+      <div class="hint" id="hHint">Drag to rotate &bull; lead follows the view</div>
     </div>
     <div class="phases">
       <div class="ph" id="phSA"><span class="d" style="border-color:#ffaa00"></span>SA</div>
@@ -566,6 +586,7 @@ html,body{overscroll-behavior:none}
       </div>
     </div>
   </div>
+  <button type="button" class="lp-split" id="lpSplit" aria-label="Resize heart view" title="Drag right to enlarge the heart"></button>
   <div class="rp">
     <div class="traces" id="traces3">
       <div class="trow trI">
@@ -680,7 +701,7 @@ html,body{overscroll-behavior:none}
   <div class="q-head">
     <div class="q-head-l">
       <span class="q-phase" id="qPhase">Rhythm</span>
-      <span class="q-count" id="qProg">Case 1 of 10</span>
+      <span class="q-count" id="qProg">Case 1 of 6</span>
     </div>
     <div class="q-head-r">
       <span class="q-scorewrap">Score <b id="qScore">0/0</b></span>
@@ -784,87 +805,19 @@ html,body{overscroll-behavior:none}
       <div class="srow"><div class="srh"><span class="slbl">Gain</span><span class="sval" id="dGain">10 mm/mV</span></div><input type="range" id="sGain" min="5" max="40" value="10" aria-label="ECG gain"></div>
       <div class="srow"><div class="srh"><span class="slbl">Sweep Speed</span><span class="sval" id="dSpeed">25 mm/s</span></div><input type="range" id="sSpeed" min="10" max="50" value="25" step="5" aria-label="Sweep speed"></div>
       <div class="trow-s"><span class="tlbl-s">ECG Grid</span><button type="button" class="tog" id="togGrid" aria-pressed="false" title="ECG Grid"><span class="tthumb"></span></button></div>
-      <div class="trow-s"><span class="tlbl-s">Annotations</span><button type="button" class="tog" id="togAnnot" aria-pressed="false" title="Annotations"><span class="tthumb"></span></button></div>
       <div class="trow-s"><span class="tlbl-s">Conduction Paths</span><button type="button" class="tog on" id="togCond" aria-pressed="true" title="Conduction Paths"><span class="tthumb"></span></button></div>
     </div>
   </div>
 </div>
+<iframe id="printFrame" title="ECG print" style="position:fixed;width:0;height:0;border:0"></iframe>
+<script src="js/clinical.js"></script>
 <script>(function(){
 'use strict';
-var RHYTHMS=[
-{id:'nsr',name:'Sinus Rhythm',bpm:70,pAmp:1,pr:160,qrs:80,qt:400,qrsAmp:1,st:0,tAmp:1,type:'sinus',irr:false,crit:false,desc:'Regular P waves 60-100 bpm, normal PR 120-200 ms, narrow QRS. Normal SA node origin with intact AV and His-Purkinje conduction.',tags:['Rate: 60-100','PR: 120-200 ms','QRS: <120 ms','Regular']},
-{id:'brady',name:'Sinus Brady',bpm:42,pAmp:1,pr:160,qrs:80,qt:480,qrsAmp:1,st:0,tAmp:1,type:'sinus',irr:false,crit:false,desc:'SA node fires <60/min. Normal P-QRS morphology. Causes: athletes, vagal tone, hypothyroidism, beta-blockers, inferior MI.',tags:['Rate: <60','Bradycardia','Normal morphology']},
-{id:'tachy',name:'Sinus Tachy',bpm:130,pAmp:1,pr:140,qrs:80,qt:320,qrsAmp:1,st:0,tAmp:0.8,type:'sinus',irr:false,crit:false,desc:'Rate >100/min, normal P-QRS. Causes: fever, pain, sepsis, hypovolaemia, PE, anaemia, anxiety.',tags:['Rate: >100','PR: Shortened','Tachycardia']},
-{id:'svt',name:'SVT',bpm:180,pAmp:0.35,pr:80,qrs:70,qt:260,qrsAmp:1,st:0,tAmp:0.7,type:'svt',irr:false,crit:false,desc:'Regular narrow-complex tachycardia 150-220/min. P waves buried in the QRS or retrograde (pseudo-r in V1, pseudo-S inferior). Sudden onset/offset. Treat with vagal manoeuvres or adenosine.',tags:['Rate: 150-220','Narrow QRS','Regular','P buried / retrograde']},
-{id:'afib',name:'Atrial Fib',bpm:88,pAmp:0,pr:160,qrs:80,qt:380,qrsAmp:1,st:0,tAmp:0.9,type:'afib',irr:true,crit:false,desc:'Chaotic atrial activity 350-600/min. No P waves, fibrillatory baseline, irregularly irregular ventricular response. High stroke risk.',tags:['No P waves','Irregular','Stroke risk']},
-{id:'aflut',name:'Atrial Flutter',bpm:75,pAmp:1.4,pr:200,qrs:80,qt:380,qrsAmp:0.9,st:0,tAmp:0.8,type:'aflut',irr:false,crit:false,desc:'Macroreentrant atrial circuit ~300/min. Sawtooth F-waves in inferior leads, typically 2:1 AV block giving rate ~150.',tags:['Flutter waves','~300/min atrial','2:1 block']},
-{id:'avb1',name:'1st AV Block',bpm:65,pAmp:1,pr:280,qrs:80,qt:420,qrsAmp:1,st:0,tAmp:1,type:'sinus',irr:false,crit:false,desc:'Prolonged PR >200 ms, every P conducts. Usually benign. Causes: vagal tone, inferior MI, digoxin, Ca-channel blockers.',tags:['PR: >200 ms','Every P conducts','Usually benign']},
-{id:'m1',name:'Mobitz I',bpm:65,pAmp:1,pr:180,qrs:80,qt:400,qrsAmp:1,st:0,tAmp:1,type:'mobitz1',irr:false,crit:false,desc:'Wenckebach: progressive PR lengthening until one P fails to conduct (dropped QRS). Usually well tolerated.',tags:['Progressive PR+','Dropped beat','Wenckebach']},
-{id:'m2',name:'Mobitz II',bpm:60,pAmp:1,pr:180,qrs:120,qt:420,qrsAmp:1,st:0,tAmp:0.9,type:'mobitz2',irr:false,crit:false,desc:'Fixed PR with sudden dropped QRS. High risk of CHB. Wide QRS = infra-Hisian block. Pacemaker required.',tags:['Fixed PR','Sudden drop','Pacemaker needed']},
-{id:'chb',name:'3rd AV Block',bpm:35,pAmp:1,pr:160,qrs:140,qt:500,qrsAmp:0.9,st:0,tAmp:0.9,type:'chb',irr:false,crit:false,desc:'Complete heart block: P and QRS fully dissociated. Ventricular escape 20-40/min, wide QRS. Pacemaker essential.',tags:['P-QRS dissociation','Escape rhythm','Rate: 20-40','Pacemaker required']},
-{id:'vt',name:'VTach',bpm:178,pAmp:0,pr:160,qrs:160,qt:440,qrsAmp:1.4,st:0,tAmp:1.1,type:'vtach',irr:false,crit:true,desc:'Wide-complex tachycardia >100/min, below bundle of His. AV dissociation. Haemodynamically unstable -- EMERGENCY.',tags:['Rate: >100','Wide QRS','EMERGENCY']},
-{id:'vf',name:'VFib',bpm:300,pAmp:0,pr:0,qrs:80,qt:0,qrsAmp:1,st:0,tAmp:0,type:'vfib',irr:true,crit:true,desc:'Disorganised ventricular activity -- CARDIAC ARREST. Immediate CPR and defibrillation required. No cardiac output.',tags:['Chaotic','Cardiac arrest','CPR + Defib','LIFE THREATENING']},
-{id:'pea',name:'PEA',bpm:70,pAmp:1,pr:160,qrs:90,qt:400,qrsAmp:1,st:0,tAmp:1,type:'pea',irr:false,crit:true,desc:'Organised electrical activity without a palpable pulse or effective cardiac output — a non-shockable cardiac arrest. Start CPR, give adrenaline and treat reversible causes (4 Hs and 4 Ts).',tags:['Organised ECG','No pulse','Non-shockable','CPR + Adrenaline']},
-{id:'lbbb',name:'LBBB',bpm:70,pAmp:1,pr:160,qrs:145,qt:460,qrsAmp:1,st:0,tAmp:1,type:'lbbb',irr:false,crit:false,desc:'QRS >=120 ms: broad notched R lateral, QS in V1, discordant T-waves. New LBBB may be STEMI equivalent.',tags:['QRS: >=120 ms','Notched R lateral','New = STEMI?']},
-{id:'rbbb',name:'RBBB',bpm:70,pAmp:1,pr:160,qrs:130,qt:440,qrsAmp:1,st:0,tAmp:1,type:'rbbb',irr:false,crit:false,desc:'QRS >=120 ms: RSR prime in V1/V2, broad slurred S laterally. May be normal or indicate PE, RV strain, ASD.',tags:['QRS: >=120 ms','RSR in V1','Broad S lateral']}
-];
-var S={rhythm:RHYTHMS[0],bpm:70,pr:160,qrs:80,qt:400,st:0,tAmp:1,pAmp:1,gain:10,speed:25,showGrid:false,showAnnot:false,showCond:true,masterIdx:0,isch:{terr:'off',pat:'nste',sev:0.8},murmur:null,murKind:null};
+var S={rhythm:RHYTHMS[0],bpm:70,pr:160,qrs:80,qt:400,st:0,tAmp:1,pAmp:1,gain:10,speed:25,showGrid:false,showCond:true,masterIdx:0,isch:{terr:'off',pat:'nste',sev:0.8},murmur:null,murKind:null};
 var ischPicked=false;
-var QUIZ_LEN=10;
+var QUIZ_LEN=6;
 var quiz={on:false,phase:'id',case:null,answer:null,left:1,revealed:false,correct:0,asked:0,lastId:null,prev12:false,deck:[],i:0,idCorrect:0,murCorrect:0,murAsked:0,txCorrect:0,view12:null,opts:[]};
 var fx={active:false,timers:[],flash:0,flatUntil:0,cpr:false,pace:false,pci:false,vigor:1,tint:0,arrest:null,vitals:null,t0:0,pciFrom:0,pciTo:0,lastIsch:0,locked:false,cprN:-1};
-var ISCH_TERR={
-  lad:{name:'LAD',artery:'LAD',territory:'Anterior',view:['V2','III'],
-    desc:'<b>LAD</b> — Anterior injury: ST elevation V1–V4 (max V2–V3). Reciprocal ST depression II, III, aVF.',
-    nste:'<b>LAD NSTE</b> — ST depression and T inversion V1–V4. Subendocardial ischaemia in the LAD territory.',
-    angina:'<b>LAD angina</b> — Mild ST depression and T flattening V1–V4. Demand ischaemia; often transient with pain.',
-    ste:{V1:0.7,V2:1,V3:1,V4:0.75},rec:{II:0.7,III:0.9,aVF:0.8},q:{V1:0.55,V2:0.8,V3:0.65}},
-  rca:{name:'RCA',artery:'RCA',territory:'Inferior',view:['III','aVL'],
-    desc:'<b>RCA</b> — Inferior injury: ST elevation II, III, aVF with III&gt;II. Reciprocal depression in aVL (± I).',
-    nste:'<b>RCA NSTE</b> — ST depression and T inversion in II, III, aVF.',
-    angina:'<b>RCA angina</b> — Mild ST depression and T flattening in II, III, aVF.',
-    ste:{II:0.75,III:1,aVF:0.9},rec:{I:0.55,aVL:1},q:{III:0.7,aVF:0.55}},
-  lcx:{name:'LCx',artery:'LCx',territory:'Lateral / posterior',view:['aVL','V2'],
-    desc:'<b>LCx</b> — Lateral injury: ST elevation I, aVL, V5–V6. Reciprocal inferior depression. Posterior wall often mirrored as ST depression V1–V3.',
-    nste:'<b>LCx NSTE</b> — ST depression and T inversion I, aVL, V5–V6 (± V1–V3).',
-    angina:'<b>LCx angina</b> — Mild ST depression and T flattening I, aVL, V5–V6.',
-    ste:{I:0.9,aVL:1,V5:0.85,V6:0.8},rec:{II:0.7,III:0.85,aVF:0.75,V1:0.7,V2:0.85,V3:0.55},q:{I:0.45,aVL:0.55,V5:0.4,V6:0.35},rBoost:{V1:1.4,V2:1.25}},
-  lm:{name:'LM',artery:'Left main',territory:'Extensive anterior',view:['V2','aVR'],
-    desc:'<b>Left main</b> — Extensive anterior/lateral ST elevation V1–V6, I, aVL, plus ST elevation in aVR. Reciprocal inferior depression.',
-    nste:'<b>Left main NSTE</b> — Widespread ST depression with ST elevation in aVR (severe proximal ischaemia).',
-    angina:'<b>Left main angina</b> — Widespread mild ST depression and T flattening; aVR may show slight elevation.',
-    ste:{V1:0.65,V2:1,V3:1,V4:0.9,V5:0.7,V6:0.55,I:0.55,aVL:0.7,aVR:0.7},rec:{II:0.8,III:1,aVF:0.9},q:{V1:0.5,V2:0.75,V3:0.7,V4:0.45},avr:true}
-};
-var MURMURS={
-  as:{id:'as',kind:'sys',name:'AS',full:'Aortic stenosis',timing:'Systolic ejection',where:'RUSB → carotids',
-    shape:'crescdec',freq:280,q:0.9,vol:0.22,s1:0.9,s2:0.42},
-  mr:{id:'mr',kind:'sys',name:'MR',full:'Mitral regurgitation',timing:'Holosystolic',where:'Apex → axilla',
-    shape:'holo',freq:540,q:1.4,vol:0.18,s1:0.55,s2:1},
-  hocm:{id:'hocm',kind:'sys',name:'HOCM',full:'HOCM',timing:'Systolic ejection',where:'LLSB / apex, ↑ Valsalva',
-    shape:'crescdec',freq:320,q:1.0,vol:0.2,s1:0.85,s2:0.7},
-  vsd:{id:'vsd',kind:'sys',name:'VSD',full:'Ventricular septal defect',timing:'Holosystolic',where:'LLSB',
-    shape:'holo',freq:400,q:0.8,vol:0.24,s1:0.85,s2:0.9},
-  tr:{id:'tr',kind:'sys',name:'TR',full:'Tricuspid regurgitation',timing:'Holosystolic',where:'LLSB, ↑ inspiration',
-    shape:'holo',freq:480,q:1.2,vol:0.16,s1:0.7,s2:1},
-  ps:{id:'ps',kind:'sys',name:'PS',full:'Pulmonary stenosis',timing:'Systolic ejection',where:'LUSB',
-    shape:'crescdec',freq:300,q:1.0,vol:0.18,s1:0.9,s2:0.75,click:0.055},
-  ar:{id:'ar',kind:'dia',name:'AR',full:'Aortic regurgitation',timing:'Early diastolic',where:'LSE, sitting forward',
-    shape:'earlydec',freq:720,q:1.6,vol:0.15,s1:1,s2:1.1},
-  ms:{id:'ms',kind:'dia',name:'MS',full:'Mitral stenosis',timing:'Mid-diastolic rumble',where:'Apex, left lateral',
-    shape:'rumble',freq:140,q:0.7,vol:0.22,s1:1.35,s2:0.7,snap:0.08},
-  pr:{id:'pr',kind:'dia',name:'PR',full:'Pulmonary regurgitation',timing:'Early diastolic',where:'LUSB',
-    shape:'earlydec',freq:560,q:1.3,vol:0.12,s1:1,s2:1},
-  pda:{id:'pda',kind:'cont',name:'PDA',full:'Patent ductus arteriosus',timing:'Continuous machinery',where:'LUSB',
-    shape:'cont',freq:360,q:0.85,vol:0.2,s1:0.9,s2:1.15},
-  peri:{id:'peri',kind:'cont',name:'PERI',full:'Pericarditis',timing:'Triphasic friction rub',where:'LLSB, sitting forward',
-    shape:'rub',freq:1180,q:0.65,vol:0.2,s1:0.78,s2:0.82}
-};
-var PERI_ECG={
-  I:{st:0.18,prSeg:-0.08},II:{st:0.22,prSeg:-0.10},III:{st:0.14,prSeg:-0.06},
-  aVR:{st:-0.16,prSeg:0.10},aVL:{st:0.10,prSeg:-0.04},aVF:{st:0.20,prSeg:-0.09},
-  V1:{st:-0.06,prSeg:0.02},V2:{st:0.10,prSeg:-0.03},V3:{st:0.18,prSeg:-0.05},
-  V4:{st:0.22,prSeg:-0.07},V5:{st:0.20,prSeg:-0.08},V6:{st:0.18,prSeg:-0.08}
-};
 function ischPatName(pat){
   if(pat==='stemi')return 'STEMI';
   if(pat==='angina')return 'Angina';
@@ -1014,7 +967,7 @@ Gen.prototype._m1=function(dt,e){var adds=[0,45,90],rr=this._rr(e);this.ph+=dt/r
 Gen.prototype._m2=function(dt,e){var rr=this._rr(e);this.ph+=dt/rr;var hQ=(this.m2c%3)!==2;if(this.ph>=1){this.ph-=1;this.cnt++;this.m2c++;}return{tMs:this.ph*rr,ctx:{hasQRS:hQ}};};
 Gen.prototype._chb=function(dt,e){this.chbP+=dt;if(this.chbP>=this.chbPRR)this.chbP-=this.chbPRR;var qRR=this._rr(e);this.chbQ+=dt;if(this.chbQ>=qRR){this.chbQ-=qRR;this.cnt++;}return{tMs:this.chbQ,ctx:{hasQRS:true,pMs:this.chbP,qMs:this.chbQ}};};
 var SR=200;
-function Trace(cid,wid,lead){this.cv=document.getElementById(cid);this.ww=document.getElementById(wid);this.lead=lead;this.isArt=(lead==='ART');this.BUF=8192;this.buf=new Float32Array(this.BUF).fill(this.isArt?80:0);this.wh=0;this.gcv=document.createElement('canvas');this._resize();var self=this;window.addEventListener('resize',function(){self._resize();});}
+function Trace(cid,wid,lead){this.cv=document.getElementById(cid);this.ww=document.getElementById(wid);this.lead=lead;this.isArt=(lead==='ART');this.BUF=8192;this.buf=new Float32Array(this.BUF).fill(this.isArt?80:0);this.wh=0;this.gcv=document.createElement('canvas');this._resize();}
 Trace.prototype._resize=function(){if(!this.cv||!this.ww)return;var w=this.ww.clientWidth||1,h=this.ww.clientHeight||1,dpr=window.devicePixelRatio||1;this.cv.width=Math.round(w*dpr);this.cv.height=Math.round(h*dpr);this.cv.style.width=w+'px';this.cv.style.height=h+'px';this.ctx=this.cv.getContext('2d');this.ctx.setTransform(dpr,0,0,dpr,0,0);this.gcv.width=Math.round(w*dpr);this.gcv.height=Math.round(h*dpr);this.gctx=this.gcv.getContext('2d');this.gctx.setTransform(dpr,0,0,dpr,0,0);this.w=w;this.h=h;this._grid();};
 Trace.prototype._grid=function(){var c=this.gctx,w=this.w,h=this.h,x,y;c.clearRect(0,0,w,h);if(!S.showGrid)return;c.lineWidth=0.5;c.strokeStyle='rgba(200,60,60,0.14)';for(x=0;x<w;x+=4){c.beginPath();c.moveTo(x,0);c.lineTo(x,h);c.stroke();}for(y=0;y<h;y+=4){c.beginPath();c.moveTo(0,y);c.lineTo(w,y);c.stroke();}c.lineWidth=1;c.strokeStyle='rgba(200,60,60,0.36)';for(x=0;x<w;x+=20){c.beginPath();c.moveTo(x,0);c.lineTo(x,h);c.stroke();}for(y=0;y<h;y+=20){c.beginPath();c.moveTo(0,y);c.lineTo(w,y);c.stroke();}};
 Trace.prototype.push=function(v){this.buf[this.wh&(this.BUF-1)]=v;this.wh++;};
@@ -1082,11 +1035,9 @@ Trace.prototype.draw=function(){
   else{c.fillRect(eraseX,0,w-eraseX,h);c.fillRect(0,0,eraseW-(w-eraseX),h);}
   c.strokeStyle='rgba(255,255,255,0.18)';c.lineWidth=1;
   c.beginPath();c.moveTo(curX,0);c.lineTo(curX,h);c.stroke();
-  if(S.showAnnot&&!this.isArt)this._annot(c,w,midY,scY);
 };
-Trace.prototype._annot=function(c,w,midY,scY){var spp=Math.max(1,Math.round(50/Math.max(1,S.speed))),si0=this.wh-w*spp,last=-50,px,si,v2,py;c.font='9px monospace';c.fillStyle='rgba(255,215,0,0.75)';for(px=5;px<w-10;px++){si=si0+px*spp;if(si<0)continue;v2=this.buf[si&(this.BUF-1)];if(v2>0.4&&(px-last)>45){last=px;py=midY-v2*scY;c.fillText('R',px-3,py-6);c.strokeStyle='rgba(255,215,0,0.2)';c.lineWidth=1;c.beginPath();c.moveTo(px,midY-28);c.lineTo(px,midY+6);c.stroke();}}};
 Trace.prototype.redrawGrid=function(){this._grid();};
-var hSc,hCam,hRen,hGrp,hM={},hN={},hRX=0,hRY=0,drag=false,orbitLock=false,lmx=0,lmy=0,autoSpin=false,hMeshes=[],hClip=null,hCamDist=9.8,hZoom=1,orbitPtrs={},pinchDist=0,pinchZoom=1;
+var hSc,hCam,hRen,hGrp,hM={},hN={},hRX=0,hRY=0,drag=false,orbitLock=false,lmx=0,lmy=0,autoSpin=false,hMeshes=[],hClip=null,hCamDist=9.8,hZoom=1,orbitPtrs={},pinchDist=0,pinchZoom=1,hAxis=null,viewLeadLock=false,viewLeadId='',leadAnat=null,heartPaneW=0;
 var HEART_HOME={rx:0.058,ry:-3.629,camY:0.08,camZ:9.8,scale:4.2};
 var HEART_FIT_ASPECT=305/778;
 var HEART_VIEW_KEY='ecgHeartView.v5';
@@ -1102,7 +1053,84 @@ function fitBaseZ(){
   var z=HEART_HOME.camZ*(HEART_FIT_ASPECT/Math.max(0.12,aspect));
   if(z<HEART_HOME.camZ)z=HEART_HOME.camZ;
   if(aspect<HEART_FIT_ASPECT)z*=1.22;
+  if(heartPaneW>0)z*=306/heartPaneW;
   return z;
+}
+function heartPaneSideBySide(){
+  var main=document.querySelector('.main');
+  return !main||getComputedStyle(main).flexDirection!=='column';
+}
+function applyHeartPaneWidth(px,save){
+  var lp=document.getElementById('lp');
+  if(!lp)return;
+  if(!heartPaneSideBySide()){
+    lp.style.width='';
+    lp.style.flex='';
+    heartPaneW=0;
+    return;
+  }
+  var main=lp.parentElement;
+  var maxW=Math.max(320,Math.floor(((main&&main.clientWidth)||window.innerWidth)*0.72));
+  var w=Math.max(220,Math.min(maxW,Math.round(px)));
+  heartPaneW=w;
+  lp.style.flex='0 0 '+w+'px';
+  lp.style.width=w+'px';
+  if(save){try{localStorage.setItem('ecgHeartPaneW',String(w));}catch(e){}}
+  if(typeof resizeHeart==='function')resizeHeart();
+  if(typeof resizeAllTraces==='function')resizeAllTraces();
+}
+function initHeartPaneResize(){
+  var split=document.getElementById('lpSplit'),lp=document.getElementById('lp');
+  if(!split||!lp)return;
+  var dragging=false,startX=0,startW=0;
+  function widthNow(){return lp.getBoundingClientRect().width;}
+  split.addEventListener('pointerdown',function(e){
+    if(!heartPaneSideBySide())return;
+    if(e.button!=null&&e.button!==0)return;
+    dragging=true;startX=e.clientX;startW=widthNow();
+    split.classList.add('drag');
+    try{split.setPointerCapture(e.pointerId);}catch(err){}
+    e.preventDefault();
+    e.stopPropagation();
+  });
+  split.addEventListener('pointermove',function(e){
+    if(!dragging)return;
+    applyHeartPaneWidth(startW+(e.clientX-startX),false);
+    e.preventDefault();
+  });
+  function endDrag(){
+    if(!dragging)return;
+    dragging=false;
+    split.classList.remove('drag');
+    applyHeartPaneWidth(widthNow(),true);
+  }
+  split.addEventListener('pointerup',endDrag);
+  split.addEventListener('pointercancel',endDrag);
+  split.addEventListener('dblclick',function(){
+    try{localStorage.removeItem('ecgHeartPaneW');}catch(e){}
+    heartPaneW=0;
+    lp.style.width='';
+    lp.style.flex='';
+    if(typeof resizeHeart==='function')resizeHeart();
+    if(typeof resizeAllTraces==='function')resizeAllTraces();
+  });
+  split.addEventListener('keydown',function(e){
+    if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')return;
+    e.preventDefault();
+    applyHeartPaneWidth(widthNow()+(e.key==='ArrowRight'?28:-28),true);
+  });
+  window.addEventListener('resize',function(){
+    var pane=document.getElementById('lp');
+    if(!heartPaneSideBySide()){
+      if(pane){pane.style.width='';pane.style.flex='';}
+      return;
+    }
+    if(heartPaneW)applyHeartPaneWidth(heartPaneW,false);
+  });
+  try{
+    var saved=parseInt(localStorage.getItem('ecgHeartPaneW')||'',10);
+    if(saved)applyHeartPaneWidth(saved,false);
+  }catch(e){}
 }
 function applyCamZ(){
   if(!hCam)return;
@@ -1146,6 +1174,7 @@ function applyHeartHome(){
     hGrp.position.set(0,0,0);
     hGrp.rotation.set(hRX,hRY,0);
   }
+  viewLeadLock=false;
   saveHeartView();
 }
 function resizeHeart(){
@@ -1195,6 +1224,7 @@ function initHeart(){
   var gl1=new THREE.PointLight(0xff2200,0,4.5);gl1.position.set(0,0,0.2);hSc.add(gl1);hN.gl1=gl1;
   var gl2=new THREE.PointLight(0xff6600,0,3.0);gl2.position.set(0.3,-0.2,0.1);hSc.add(gl2);hN.gl2=gl2;
   hGrp=new THREE.Group();hSc.add(hGrp);
+  buildLeadPlane();
   var hintEl=document.getElementById('hHint');
   if(hintEl)hintEl.textContent='Loading heart model…';
   if(typeof THREE.GLTFLoader!=='function')throw new Error('GLTFLoader not available');
@@ -1224,7 +1254,7 @@ function initHeart(){
     hGrp.add(model);hM.model=model;
     var ebOk=document.getElementById('errBox');
     if(ebOk){ebOk.style.display='none';ebOk.innerHTML='';}
-    if(hintEl)hintEl.textContent='Drag to rotate • Scroll to zoom';
+    if(hintEl)hintEl.textContent='Drag to rotate • lead follows the view';
     resizeHeart();
   }
   function onHeartFail(detail){
@@ -1256,7 +1286,7 @@ function initHeart(){
     orbitPtrs[e.pointerId]={x:e.clientX,y:e.clientY};
     var n=orbitPtrList().length;
     if(n===1){
-      drag=true;orbitLock=false;autoSpin=false;lmx=e.clientX;lmy=e.clientY;
+      drag=true;orbitLock=false;autoSpin=false;viewLeadLock=false;lmx=e.clientX;lmy=e.clientY;
     }else{
       drag=false;pinchDist=orbitDist();pinchZoom=hZoom;
     }
@@ -1316,6 +1346,119 @@ function applyHeartClip(){
       mat.needsUpdate=true;
     });
   });
+}
+var LEAD_DIRS=[
+  {id:'I',plane:'frontal',x:1,y:0,z:0},
+  {id:'II',plane:'frontal',x:0.5,y:-0.8660254,z:0},
+  {id:'III',plane:'frontal',x:-0.5,y:-0.8660254,z:0},
+  {id:'aVR',plane:'frontal',x:-0.8660254,y:0.5,z:0},
+  {id:'aVL',plane:'frontal',x:0.8660254,y:0.5,z:0},
+  {id:'aVF',plane:'frontal',x:0,y:-1,z:0},
+  {id:'V1',plane:'horiz',x:-0.5,y:0,z:0.8660254},
+  {id:'V2',plane:'horiz',x:0,y:0,z:1},
+  {id:'V3',plane:'horiz',x:0.258819,y:0,z:0.9659258},
+  {id:'V4',plane:'horiz',x:0.5,y:0,z:0.8660254},
+  {id:'V5',plane:'horiz',x:0.8660254,y:0,z:0.5},
+  {id:'V6',plane:'horiz',x:1,y:0,z:0}
+];
+function leadById(id){
+  var i;
+  for(i=0;i<LEAD_DIRS.length;i++)if(LEAD_DIRS[i].id===id)return LEAD_DIRS[i];
+  return LEAD_DIRS[0];
+}
+function ensureLeadAnat(){
+  if(leadAnat||!hGrp)return;
+  var anteriorW=new THREE.Vector3(0,HEART_HOME.camY,HEART_HOME.camZ).normalize();
+  var superiorW=new THREE.Vector3(0,1,0).addScaledVector(anteriorW,-anteriorW.y).normalize();
+  var leftW=new THREE.Vector3().crossVectors(superiorW,anteriorW).normalize();
+  var homeQ=new THREE.Quaternion().setFromEuler(new THREE.Euler(HEART_HOME.rx,HEART_HOME.ry,0,'XYZ'));
+  var inv=homeQ.clone().inverse();
+  leadAnat={
+    homeQ:homeQ,
+    leftW:leftW,supW:superiorW,antW:anteriorW,
+    left:leftW.clone().applyQuaternion(inv),
+    sup:superiorW.clone().applyQuaternion(inv),
+    ant:anteriorW.clone().applyQuaternion(inv)
+  };
+}
+function leadViewVector(){
+  ensureLeadAnat();
+  var curQ=new THREE.Quaternion().setFromEuler(new THREE.Euler(hRX,hRY,0,'XYZ'));
+  var delta=curQ.multiply(leadAnat.homeQ.clone().inverse());
+  var left=leadAnat.leftW.clone().applyQuaternion(delta);
+  var sup=leadAnat.supW.clone().applyQuaternion(delta);
+  var ant=leadAnat.antW.clone().applyQuaternion(delta);
+  var cam=hCam.position.clone();
+  if(cam.lengthSq()<1e-8)cam.set(0,0,1);
+  cam.normalize();
+  var v=new THREE.Vector3(cam.dot(left),cam.dot(sup),cam.dot(ant));
+  if(v.lengthSq()<1e-8)v.set(0,0,1);
+  return v.normalize();
+}
+function pickViewLead(v){
+  var frontalBias=Math.abs(v.y)>Math.abs(v.z)?0.18:0;
+  var horizBias=Math.abs(v.z)>=Math.abs(v.y)?0.18:0;
+  var best=LEAD_DIRS[0],score=-99,i,L,s;
+  for(i=0;i<LEAD_DIRS.length;i++){
+    L=LEAD_DIRS[i];
+    s=L.x*v.x+L.y*v.y+L.z*v.z+(L.plane==='horiz'?horizBias:frontalBias);
+    if(s>score){score=s;best=L;}
+  }
+  return best;
+}
+function leadLocalDir(L){
+  return leadAnat.left.clone().multiplyScalar(L.x).add(leadAnat.sup.clone().multiplyScalar(L.y)).add(leadAnat.ant.clone().multiplyScalar(L.z)).normalize();
+}
+function ecgGreenColor(){
+  function lin(c){c=c/255;return c<=0.04045?c/12.92:Math.pow((c+0.055)/1.055,2.4);}
+  return new THREE.Color(lin(0),lin(255),lin(136));
+}
+function buildLeadPlane(){
+  var aMat=new THREE.MeshBasicMaterial({color:ecgGreenColor(),depthTest:false,depthWrite:false});
+  aMat.toneMapped=false;
+  hAxis=new THREE.Group();
+  var shaft=new THREE.Mesh(new THREE.CylinderGeometry(0.045,0.045,1.35,10),aMat);
+  shaft.rotation.z=-Math.PI/2;shaft.position.x=0.68;
+  var head=new THREE.Mesh(new THREE.ConeGeometry(0.14,0.42,12),aMat);
+  head.rotation.z=-Math.PI/2;head.position.x=1.5;
+  shaft.renderOrder=11;head.renderOrder=12;
+  hAxis.add(shaft);hAxis.add(head);
+  hAxis.userData.mat=aMat;
+  hAxis.renderOrder=11;
+  hSc.add(hAxis);
+}
+function updateLeadView(){
+  if(!hAxis||!hCam||!hGrp)return;
+  ensureLeadAnat();
+  var shown,v=leadViewVector();
+  if(viewLeadLock&&traces[0]&&traces[0].lead)shown=leadById(traces[0].lead);
+  else shown=pickViewLead(v);
+  var horiz=shown.plane==='horiz';
+  var dir=leadLocalDir(shown);
+  var leadW=dir.clone().applyQuaternion(hGrp.quaternion).normalize();
+  var camUp=new THREE.Vector3(0,1,0).applyQuaternion(hCam.quaternion);
+  var side=new THREE.Vector3().crossVectors(leadW,camUp);
+  if(side.lengthSq()<1e-6)side.set(1,0,0);
+  side.normalize();
+  var up=new THREE.Vector3().crossVectors(side,leadW).normalize();
+  hAxis.position.copy(hGrp.position).addScaledVector(leadW,1.35).addScaledVector(up,0.55);
+  hAxis.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(leadW,up,side));
+  hAxis.scale.copy(hGrp.scale);
+  var tag=document.getElementById('viewLead');
+  if(tag){
+    tag.textContent=shown.id+' · '+(horiz?'horizontal plane':'frontal plane');
+    tag.classList.toggle('horiz',horiz);
+  }
+  document.querySelectorAll('.p12lbl[data-lead]').forEach(function(el){
+    var on=!quiz.on&&el.getAttribute('data-lead')===shown.id;
+    if(el.parentElement){
+      el.parentElement.classList.toggle('view-on',on);
+      el.parentElement.classList.toggle('horiz',on&&horiz);
+    }
+  });
+  if(quiz.on||viewLeadLock||!traces[0]||traces[0].lead===shown.id)return;
+  setLeadTrace(0,shown.id);
+  if(!drag)hydrateTraces(420);
 }
 function tickFx(now){
   if(!fx.active)return;
@@ -1410,6 +1553,7 @@ function animHeart(eff,ctx){
   });
   hGrp.rotation.y=hRY;
   hGrp.rotation.x=hRX+vI*0.035+(fx.flash>0.2?fx.flash*0.04:0);
+  updateLeadView();
 }
 function updateLabels(){
   LDEFS.forEach(function(d){var el=document.getElementById(d.id);if(el)el.style.display='none';});
@@ -1530,7 +1674,25 @@ function updateVitals(eff){
   var elHR=document.getElementById('vHR');if(elHR)elHR.style.borderColor=crit?'rgba(255,68,102,.5)':'';
   var elBP=document.getElementById('vBP');if(elBP)elBP.style.borderColor=crit?'rgba(255,68,102,.5)':'';
 }
-var traces=[],gen=new Gen(),lastTs=null,DT=1000/SR,simCarry=0,paused=false,lastBeatCnt=0,show12=false,traces12=[],t12Inited=false,traces12art=null,lastHeartCtx={hasQRS:true};
+var traces=[],gen=new Gen(),lastTs=null,DT=1000/SR,simCarry=0,paused=false,traceDirty=true,lastBeatCnt=0,show12=false,traces12=[],t12Inited=false,traces12art=null,lastHeartCtx={hasQRS:true};
+function markTracesDirty(){traceDirty=true;}
+function resizeAllTraces(){
+  traces.forEach(function(t){if(t)t._resize();});
+  traces12.forEach(function(t){if(t)t._resize();});
+  if(traces12art)traces12art._resize();
+  markTracesDirty();
+}
+function drawVisibleTraces(){
+  if(paused&&!traceDirty)return;
+  var di;
+  if(show12&&t12Inited){
+    for(di=0;di<traces12.length;di++)traces12[di].draw();
+    if(traces12art)traces12art.draw();
+  }else{
+    for(di=0;di<traces.length;di++)traces[di].draw();
+  }
+  if(paused)traceDirty=false;
+}
 function getEff(){var r=S.rhythm;return{bpm:S.bpm,pr:S.pr,qrs:S.qrs,qt:S.qt,pAmp:r.pAmp*S.pAmp,tAmp:r.tAmp*S.tAmp,qrsAmp:r.qrsAmp,st:S.st,type:r.type,irr:r.irr};}
 function loop(ts){
   requestAnimationFrame(loop);
@@ -1560,18 +1722,32 @@ function loop(ts){
       }
     }
   }
-  for(var di=0;di<traces.length;di++)traces[di].draw();
-  if(show12&&t12Inited){for(di=0;di<traces12.length;di++)traces12[di].draw();if(traces12art)traces12art.draw();}
+  drawVisibleTraces();
   animHeart(eff,lctx);updatePhase(eff,lctx);
   if(!paused)updateVitals(eff);
   if(hRen&&hSc&&hCam)hRen.render(hSc,hCam);
 }
-function togglePause(){
-  paused=!paused;
-  var btn=document.getElementById('btnPause');
-  if(btn){btn.classList.toggle('pause-on',paused);btn.textContent=paused?'\u25B6 Resume ECG':'\u23F8 Pause ECG';}
-  if(!paused){lastTs=null;simCarry=0;}
+function syncCaptureButton(){
+  var btn=document.getElementById('btnPause'),group=document.getElementById('capGroup'),printBtn=document.getElementById('btnPrint');
+  if(btn){
+    btn.classList.toggle('pause-on',paused);
+    btn.setAttribute('aria-pressed',paused?'true':'false');
+    btn.textContent='Capture ECG';
+    btn.setAttribute('aria-label',paused?'Release captured ECG':'Capture ECG');
+  }
+  if(group)group.classList.toggle('captured',paused);
+  if(printBtn){
+    printBtn.tabIndex=paused?0:-1;
+    printBtn.setAttribute('aria-hidden',paused?'false':'true');
+  }
 }
+function setPaused(on){
+  paused=!!on;
+  if(!paused){lastTs=null;simCarry=0;}
+  else markTracesDirty();
+  syncCaptureButton();
+}
+function togglePause(){setPaused(!paused);}
 function setHR(delta){
   setDirectHR(S.bpm+delta);
 }
@@ -1653,6 +1829,7 @@ function hydrateTraces(n){
     }
   }
   S.masterIdx=savedMaster;
+  markTracesDirty();
 }
 function show12Lead(){
   if(show12){
@@ -1765,14 +1942,15 @@ function markPeriLeads(el){
   if(pe.st>0.08)el.classList.add('ste');
   else if(pe.st<-0.08)el.classList.add('rec');
 }
-function applyMurmur(id){
+function applyMurmur(id,opts){
+  opts=opts||{};
   var m=id&&MURMURS[id];
   S.murmur=m?m.id:null;
   if(m)S.murKind=m.kind;
-  if(m){
+  if(m&&!opts.keepSound){
     if(!soundOn)toggleSound();
     else ensureAudio();
-  }
+  }else if(m&&soundOn)ensureAudio();
   if(S.murmur==='peri'&&!(S.isch&&S.isch.terr!=='off'))show12Lead();
   hydrateTraces(600);
   updateMurUI();
@@ -1819,249 +1997,10 @@ function toggle12Lead(user){
     if(user!==false)quiz.view12=show12;
   }
   document.body.classList.toggle('lead12',!!show12);
+  markTracesDirty();
   window.dispatchEvent(new Event('resize'));
 }
-var TX_KIND={drug:'Drug',shock:'Shock',proc:'Procedure',action:'Action'};
-var TREATMENTS=[
-  {id:'cpr',name:'Start / continue CPR',kind:'action'},
-  {id:'defib',name:'Defibrillate (unsync)',kind:'shock'},
-  {id:'cardiovert',name:'Synchronised cardioversion',kind:'shock'},
-  {id:'pace',name:'Transcutaneous pacing',kind:'action'},
-  {id:'echo',name:'Echocardiography / valve assessment',kind:'proc'},
-  {id:'adrenaline',name:'Adrenaline 1 mg IV',kind:'drug'},
-  {id:'amiodarone',name:'Amiodarone 300 mg IV',kind:'drug'},
-  {id:'atropine',name:'Atropine 600 mcg IV',kind:'drug'},
-  {id:'adenosine',name:'Adenosine 6 mg rapid IV',kind:'drug'},
-  {id:'vagal',name:'Vagal manoeuvres',kind:'action'},
-  {id:'pci',name:'Emergency PCI / stent',kind:'proc'},
-  {id:'lyse',name:'Thrombolysis',kind:'drug'},
-  {id:'aspirin',name:'Aspirin 300 mg',kind:'drug'},
-  {id:'heparin',name:'Anticoagulate (heparin)',kind:'drug'},
-  {id:'metoprolol',name:'Metoprolol IV (rate control)',kind:'drug'},
-  {id:'observe',name:'Observe / treat the cause',kind:'action'},
-  {id:'fluids',name:'IV fluid bolus',kind:'drug'},
-  {id:'gtn',name:'GTN infusion',kind:'drug'}
-];
-var TREAT_MAP={};
-TREATMENTS.forEach(function(t){TREAT_MAP[t.id]=t;});
-var QUIZ_CASES=[
-  {id:'vf',rhythm:'vf',arrest:true,
-    scene:'67-year-old found collapsed in the hallway. Bystander CPR underway. Unresponsive, no pulse, occasional agonal gasp.',
-    txPrompt:'Immediate treatment?',
-    txCorrect:['defib'],
-    txOpts:['defib','cpr','cardiovert','adrenaline','amiodarone','atropine','adenosine','observe'],
-    txWhy:'VF is a shockable cardiac arrest rhythm. Deliver an unsynchronised defibrillation now and continue high-quality CPR. Synchronised cardioversion cannot lock onto VF. Adrenaline is given after the second shock; amiodarone after the third.'},
-  {id:'pea',rhythm:'pea',arrest:true,
-    scene:'63-year-old collapses after sudden severe breathlessness. The monitor shows an organised rhythm, but there is no central pulse and no arterial waveform.',
-    txPrompt:'Immediate treatment for this non-shockable arrest?',
-    txCorrect:['cpr','adrenaline'],
-    txOpts:['cpr','adrenaline','defib','cardiovert','atropine','amiodarone','pace','observe'],
-    txWhy:'PEA is a non-shockable cardiac arrest. Start high-quality CPR, give adrenaline 1 mg IV as soon as possible, and identify and treat reversible causes (4 Hs and 4 Ts). Do not defibrillate an organised rhythm.'},
-  {id:'vt-uns',rhythm:'vt',vitals:{sys:76,dia:54},
-    scene:'58-year-old man, previous infarct, sudden crushing tightness and a grey, clammy look. Drowsy, cool peripheries. Pulse present. BP 76/54.',
-    txPrompt:'This patient has adverse features. Immediate treatment?',
-    txCorrect:['cardiovert'],
-    txOpts:['cardiovert','defib','amiodarone','adenosine','vagal','adrenaline','pci','observe'],
-    txWhy:'Wide-complex tachycardia with a pulse and shock is unstable VT. Treat with synchronised cardioversion. Unsynchronised defibrillation is for pulseless VT/VF. Amiodarone is for stable VT.'},
-  {id:'svt',rhythm:'svt',vitals:{sys:118,dia:78},
-    scene:'26-year-old woman, palpitations that started like a switch while she was at her desk. Alert, a little anxious, no pain or breathlessness. BP 118/78.',
-    txPrompt:'First-line treatment while stable?',
-    txCorrect:['vagal','adenosine'],
-    txOpts:['vagal','adenosine','cardiovert','defib','amiodarone','metoprolol','atropine','observe'],
-    txWhy:'Stable SVT: vagal manoeuvres first, then adenosine 6 mg rapid IV if vagal fails. Cardioversion is reserved for adverse features (shock, syncope, ischaemia, heart failure).'},
-  {id:'brady',rhythm:'brady',vitals:{sys:72,dia:40},
-    scene:'74-year-old on a beta-blocker, found on the bathroom floor after standing. Dizzy, sweating, nauseated. Pulse present. BP 72/40.',
-    txPrompt:'Immediate treatment?',
-    txCorrect:['atropine'],
-    txOpts:['atropine','pace','adrenaline','fluids','observe','adenosine','cardiovert','defib'],
-    txWhy:'Symptomatic sinus bradycardia: atropine 600 mcg IV, repeat to 3 mg. If atropine fails, use transcutaneous pacing or an adrenaline infusion. Pacing is first-line when there is a high risk of asystole (Mobitz II, complete heart block).'},
-  {id:'chb',rhythm:'chb',vitals:{sys:78,dia:48},
-    scene:'82-year-old with several blackouts this week. Collapsed in the kitchen this morning. Slow to rouse, pale. BP 78/48.',
-    txPrompt:'Immediate treatment?',
-    txCorrect:['pace'],
-    txOpts:['pace','atropine','adrenaline','observe','fluids','cardiovert','defib','pci'],
-    txWhy:'Complete heart block with a wide escape is infra-Hisian. Atropine is often ineffective. Start transcutaneous pacing and arrange a permanent pacemaker. An adrenaline infusion can bridge if pacing is delayed.'},
-  {id:'m2',rhythm:'m2',
-    scene:'71-year-old man, three near-faints this week on the stairs. Alert now, no chest pain. BP 118/70.',
-    txPrompt:'Most appropriate treatment?',
-    txCorrect:['pace'],
-    txOpts:['pace','atropine','observe','adrenaline','pci','fluids','adenosine','defib'],
-    txWhy:'Mobitz II is infra-Hisian and can deteriorate to complete heart block. Temporary pacing (and usually a permanent pacemaker) is required. Atropine is unreliable.'},
-  {id:'m1',rhythm:'m1',vitals:{sys:124,dia:72},
-    scene:'23-year-old endurance runner, pre-op ECG before a knee reconstruction. Feels completely well. BP 124/72.',
-    txPrompt:'Most appropriate treatment?',
-    txCorrect:['observe'],
-    txOpts:['observe','atropine','pace','adrenaline','pci','fluids','adenosine','cardiovert'],
-    txWhy:'Mobitz I (Wenckebach) is usually AV-nodal and well tolerated. Observe and treat reversible causes. Atropine or pacing only if there are adverse features.'},
-  {id:'avb1',rhythm:'avb1',
-    scene:'62-year-old on diltiazem for hypertension, clinic visit for a medication review. No dizziness, no syncope. BP 132/78.',
-    txPrompt:'Most appropriate treatment?',
-    txCorrect:['observe'],
-    txOpts:['observe','atropine','pace','adenosine','pci','fluids','metoprolol','cardiovert'],
-    txWhy:'First-degree AV block with a conducting P for every QRS is usually benign. No pacing. Review drugs (beta-blockers, calcium-channel blockers, digoxin).'},
-  {id:'nsr',rhythm:'nsr',
-    scene:'34-year-old, pre-employment medical. Comfortable, talking, eating a sandwich. Observations unremarkable.',
-    txPrompt:'Most appropriate treatment?',
-    txCorrect:['observe'],
-    txOpts:['observe','atropine','adenosine','cardiovert','defib','pci','fluids','amiodarone'],
-    txWhy:'Normal sinus rhythm needs no antiarrhythmic treatment. Do not shock, pace, or give adenosine to a normal tracing.'},
-  {id:'tachy',rhythm:'tachy',
-    scene:'22-year-old, two days of fever, vomiting and almost no oral intake. Warm, dry mouth, thirsty. BP 108/64.',
-    txPrompt:'Most appropriate treatment?',
-    txCorrect:['observe','fluids'],
-    txOpts:['observe','fluids','adenosine','vagal','cardiovert','metoprolol','atropine','defib'],
-    txWhy:'Sinus tachycardia is a sign, not a rhythm to abolish. Treat the cause (fever, pain, hypovolaemia, PE, anaemia). Adenosine and cardioversion are wrong.'},
-  {id:'af-uns',rhythm:'afib',bpm:160,vitals:{sys:68,dia:44},
-    scene:'79-year-old woken by sudden breathlessness. Sitting bolt upright, pink frothy sputum, sweaty. BP 68/44.',
-    txPrompt:'Immediate treatment?',
-    txCorrect:['cardiovert'],
-    txOpts:['cardiovert','defib','metoprolol','heparin','adenosine','vagal','amiodarone','observe'],
-    txWhy:'Unstable AF (shock or pulmonary oedema) is treated with synchronised cardioversion. Rate-control drugs wait until the patient is stable. Unsynchronised defibrillation is for VF/pulseless VT.'},
-  {id:'af-stable',rhythm:'afib',
-    scene:'68-year-old, fluttery palpitations for about three hours after a wedding. Alert, speaking in sentences. BP 128/78.',
-    txPrompt:'Most appropriate next step?',
-    txCorrect:['heparin','observe'],
-    txOpts:['heparin','observe','cardiovert','defib','adenosine','vagal','atropine','pci'],
-    txWhy:'Stable AF: assess stroke risk and anticoagulate. If onset is clearly under 48 h, elective cardioversion can follow. Do not unsynchronised-shock AF. Adenosine does not terminate AF.'},
-  {id:'aflut',rhythm:'aflut',bpm:150,vitals:{sys:70,dia:48},
-    scene:'64-year-old, sudden heavy chest tightness while walking the dog. Pale, clammy, still talking. BP 70/48.',
-    txPrompt:'Immediate treatment?',
-    txCorrect:['cardiovert'],
-    txOpts:['cardiovert','defib','metoprolol','adenosine','vagal','heparin','amiodarone','observe'],
-    txWhy:'Unstable atrial flutter is highly sensitive to synchronised cardioversion, often at low energy. Unsynchronised defibrillation is not used when a pulse is present.'},
-  {id:'lbbb',rhythm:'lbbb',
-    scene:'70-year-old at a medication review. An ECG from 2019 is on file. No pain, no breathlessness. BP 136/80.',
-    txPrompt:'Most appropriate treatment?',
-    txCorrect:['observe'],
-    txOpts:['observe','pci','lyse','aspirin','pace','amiodarone','defib','cardiovert'],
-    txWhy:'Isolated LBBB in a well patient is not an arrest rhythm. New LBBB with ischaemic symptoms is treated as a STEMI equivalent — this patient has neither pain nor instability.'},
-  {id:'rbbb',rhythm:'rbbb',
-    scene:'51-year-old, insurance medical. Feels well, trains twice a week. BP 124/76.',
-    txPrompt:'Most appropriate treatment?',
-    txCorrect:['observe'],
-    txOpts:['observe','pace','pci','amiodarone','defib','cardiovert','atropine','lyse'],
-    txWhy:'RBBB alone does not require pacing or reperfusion. Look for a cause if it is new, but do not shock or lyse.'},
-  {id:'lad-stemi',rhythm:'nsr',isch:{terr:'lad',pat:'stemi',sev:0.9},show12:true,
-    scene:'55-year-old man, crushing central pain for 40 minutes, sweating, frightened. Pulse present. BP 110/70.',
-    txPrompt:'Time-critical treatment?',
-    txCorrect:['pci'],
-    txOpts:['pci','lyse','aspirin','heparin','gtn','defib','cardiovert','observe'],
-    txWhy:'STEMI needs immediate reperfusion. Emergency PCI (stent) is first-line if the cath lab can be reached in time. Give aspirin on the way. Thrombolysis only if PCI will be delayed beyond local time targets.'},
-  {id:'rca-stemi',rhythm:'nsr',isch:{terr:'rca',pat:'stemi',sev:0.85},show12:true,
-    scene:'61-year-old woman, epigastric pain and vomiting for an hour, looks washed out. Pulse present. BP 96/60.',
-    txPrompt:'Time-critical treatment?',
-    txCorrect:['pci'],
-    txOpts:['pci','lyse','fluids','atropine','gtn','defib','cardiovert','observe'],
-    txWhy:'Inferior STEMI is still a primary-PCI case. Avoid routine GTN if right-ventricular infarction is possible (preload-dependent). Fluids may support an RV infarct, but they do not open the artery.'},
-  {id:'nste',rhythm:'nsr',isch:{terr:'lad',pat:'nste',sev:0.8},show12:true,
-    scene:'73-year-old, stuttering chest pressure walking to the shops; now sitting, pain almost gone. BP 138/84. Bloods pending.',
-    txPrompt:'Immediate treatment?',
-    txCorrect:['aspirin','heparin'],
-    txOpts:['aspirin','heparin','pci','lyse','gtn','defib','cardiovert','observe'],
-    txWhy:'NSTE-ACS: aspirin and anticoagulation, then risk-stratified angiography. Emergency PCI is for ongoing pain, instability, or STEMI. Thrombolysis is not used in NSTEMI.'},
-  {id:'pvt',rhythm:'vt',arrest:true,
-    scene:'49-year-old collapsed in the car park. A nurse started CPR as he went down. Unresponsive, no pulse, no breathing.',
-    txPrompt:'Immediate treatment?',
-    txCorrect:['defib'],
-    txOpts:['defib','cpr','cardiovert','adrenaline','amiodarone','atropine','pace','observe'],
-    txWhy:'Pulseless VT is a shockable arrest rhythm, same pathway as VF. Unsynchronised defibrillation now, then high-quality CPR. Synchronised cardioversion cannot lock onto pulseless VT.'},
-  {id:'svt-uns',rhythm:'svt',vitals:{sys:72,dia:48},
-    scene:'31-year-old woman, palpitations then a faint in the supermarket queue. Pale, sweaty, a pulse is still present. BP 72/48.',
-    txPrompt:'This patient has adverse features. Immediate treatment?',
-    txCorrect:['cardiovert'],
-    txOpts:['cardiovert','adenosine','vagal','defib','amiodarone','metoprolol','atropine','observe'],
-    txWhy:'Narrow-complex tachycardia with shock is unstable. Synchronised cardioversion is first-line. Vagal manoeuvres and adenosine are for the stable patient.'},
-  {id:'vt-st',rhythm:'vt',vitals:{sys:128,dia:80},
-    scene:'62-year-old with a known weak heart, palpitations for 20 minutes. Alert, talking, no pain or breathlessness. Pulse present. BP 128/80.',
-    txPrompt:'Most appropriate treatment while stable?',
-    txCorrect:['amiodarone'],
-    txOpts:['amiodarone','cardiovert','defib','adenosine','vagal','adrenaline','pci','observe'],
-    txWhy:'Regular wide-complex tachycardia with a pulse and no adverse features can be treated with amiodarone 300 mg IV. Shock if they become unstable. Adenosine is for regular narrow-complex SVT.'},
-  {id:'brady-ath',rhythm:'brady',vitals:{sys:118,dia:64},
-    scene:'19-year-old rowing scholarship athlete, routine sports medical. Feels well, trains twice a day. BP 118/64.',
-    txPrompt:'Most appropriate treatment?',
-    txCorrect:['observe'],
-    txOpts:['observe','atropine','pace','adrenaline','fluids','adenosine','cardiovert','defib'],
-    txWhy:'Asymptomatic sinus bradycardia in a fit young adult is usually high vagal tone. No atropine and no pacing.'},
-  {id:'af-rvr',rhythm:'afib',bpm:148,vitals:{sys:136,dia:82},
-    scene:'82-year-old, known irregular pulse, faster palpitations since yesterday. Alert, no chest pain, speaking in sentences. BP 136/82.',
-    txPrompt:'Most appropriate next step?',
-    txCorrect:['metoprolol','heparin'],
-    txOpts:['metoprolol','heparin','cardiovert','defib','adenosine','vagal','atropine','pci'],
-    txWhy:'Stable AF with a rapid ventricular rate: rate-control (beta-blocker) and anticoagulation. Do not unsynchronised-shock. Cardioversion is for adverse features or a planned rhythm-control strategy.'},
-  {id:'aflut-st',rhythm:'aflut',bpm:75,vitals:{sys:132,dia:78},
-    scene:'57-year-old, fluttery palpitations for a day after a long-haul flight. Comfortable, no pain. BP 132/78.',
-    txPrompt:'Most appropriate next step?',
-    txCorrect:['heparin','observe'],
-    txOpts:['heparin','observe','cardiovert','defib','adenosine','vagal','atropine','pci'],
-    txWhy:'Stable atrial flutter: anticoagulate and plan rate or rhythm control. Adenosine may briefly reveal flutter waves but does not terminate the circuit. Do not defibrillate a pulse.'},
-  {id:'lcx-stemi',rhythm:'nsr',isch:{terr:'lcx',pat:'stemi',sev:0.9},show12:true,
-    scene:'59-year-old man, sudden tight pain in the left arm and jaw for 25 minutes, diaphoretic. Pulse present. BP 118/74.',
-    txPrompt:'Time-critical treatment?',
-    txCorrect:['pci'],
-    txOpts:['pci','lyse','aspirin','heparin','gtn','defib','cardiovert','observe'],
-    txWhy:'Lateral STEMI still needs immediate reperfusion. Emergency PCI is first-line. Give aspirin on the way. Lysis only if PCI cannot be reached in time.'},
-  {id:'lm-nste',rhythm:'nsr',isch:{terr:'lm',pat:'nste',sev:0.9},show12:true,vitals:{sys:86,dia:54},
-    scene:'66-year-old, crushing pain at rest for an hour that will not settle, grey and clammy. Pulse present. BP 86/54.',
-    txPrompt:'Immediate treatment?',
-    txCorrect:['pci'],
-    txOpts:['pci','lyse','aspirin','heparin','gtn','defib','cardiovert','observe'],
-    txWhy:'Widespread ST depression with aVR elevation and shock is a left-main / proximal-equivalent ACS. This is an emergency angiogram, not thrombolysis. Aspirin is given, but the time-critical step is reperfusion in the lab.'},
-  {id:'angina-lad',rhythm:'nsr',isch:{terr:'lad',pat:'angina',sev:0.7},show12:true,
-    scene:'64-year-old, tight chest walking up the hill to the shops; pain gone after two minutes of rest. Comfortable now. BP 142/86.',
-    txPrompt:'Most appropriate immediate treatment?',
-    txCorrect:['observe','aspirin'],
-    txOpts:['observe','aspirin','pci','lyse','gtn','defib','cardiovert','heparin'],
-    txWhy:'Settled exertional symptoms with mild ST/T change is angina, not a STEMI. Do not lyse or activate primary PCI. Aspirin is reasonable; arrange urgent work-up.'},
-  {id:'pea-pe',rhythm:'pea',arrest:true,
-    scene:'46-year-old with sudden pleuritic pain and breathlessness collapses after a long-haul flight. Organised ECG, no central pulse, no arterial waveform.',
-    txPrompt:'Immediate management?',
-    txCorrect:['cpr','adrenaline'],
-    txOpts:['cpr','adrenaline','defib','cardiovert','amiodarone','pace','heparin','observe'],
-    txWhy:'This is PEA, probably from massive pulmonary embolism. Start CPR and give adrenaline immediately while treating the reversible cause. PEA is not defibrillated.'},
-  {id:'pea-haem',rhythm:'pea',arrest:true,
-    scene:'Trauma patient becomes unresponsive after major blood loss. The monitor remains organised, but there is no pulse and the arterial line is non-pulsatile.',
-    txPrompt:'Immediate management?',
-    txCorrect:['cpr','adrenaline','fluids'],
-    txOpts:['cpr','adrenaline','fluids','defib','cardiovert','amiodarone','pace','observe'],
-    txWhy:'PEA from severe hypovolaemia needs immediate CPR and adrenaline while haemorrhage control and rapid blood-volume replacement address the reversible cause. Do not defibrillate.'},
-  {id:'mur-as',rhythm:'nsr',murmur:'as',vitals:{sys:138,dia:78},
-    scene:'78-year-old with exertional chest tightness and a recent faint. Slow-rising pulse. Listen carefully to the cardiac cycle.',
-    txPrompt:'Most appropriate next investigation?',
-    txCorrect:['echo'],
-    txOpts:['echo','observe','defib','cardiovert','adenosine','atropine','pci','heparin'],
-    txWhy:'Symptomatic aortic stenosis requires urgent echocardiography and valve-team assessment. The murmur is a harsh crescendo-decrescendo systolic ejection murmur radiating to the carotids.'},
-  {id:'mur-mr',rhythm:'nsr',murmur:'mr',vitals:{sys:126,dia:74},
-    scene:'69-year-old with progressive breathlessness and a displaced apex beat. Listen for the timing and character of the murmur.',
-    txPrompt:'Most appropriate next investigation?',
-    txCorrect:['echo'],
-    txOpts:['echo','observe','defib','cardiovert','adenosine','atropine','pci','heparin'],
-    txWhy:'Suspected mitral regurgitation requires echocardiography to quantify severity and ventricular effects. MR is holosystolic at the apex and radiates to the axilla.'},
-  {id:'mur-ar',rhythm:'nsr',murmur:'ar',vitals:{sys:162,dia:54},
-    scene:'58-year-old with exertional dyspnoea, a bounding pulse and a wide pulse pressure. Listen in diastole.',
-    txPrompt:'Most appropriate next investigation?',
-    txCorrect:['echo'],
-    txOpts:['echo','observe','defib','cardiovert','adenosine','atropine','pci','heparin'],
-    txWhy:'Aortic regurgitation requires echocardiographic assessment. Its classic sound is a high-pitched early diastolic decrescendo murmur at the left sternal edge.'},
-  {id:'mur-ms',rhythm:'afib',bpm:96,murmur:'ms',vitals:{sys:124,dia:76},
-    scene:'66-year-old with breathlessness, an irregular pulse and previous rheumatic fever. Listen after S2 at the apex.',
-    txPrompt:'Most appropriate next steps?',
-    txCorrect:['echo','heparin'],
-    txOpts:['echo','heparin','defib','adenosine','atropine','pci','observe','fluids'],
-    txWhy:'Mitral stenosis is assessed by echocardiography; associated AF needs stroke-risk assessment and anticoagulation. Listen for an opening snap and mid-diastolic rumble.'},
-  {id:'mur-pda',rhythm:'nsr',murmur:'pda',vitals:{sys:118,dia:62},
-    scene:'Young adult with a continuous murmur heard beneath the left clavicle and bounding peripheral pulses.',
-    txPrompt:'Most appropriate next investigation?',
-    txCorrect:['echo'],
-    txOpts:['echo','observe','defib','cardiovert','adenosine','atropine','pci','heparin'],
-    txWhy:'A patent ductus arteriosus produces a continuous machinery murmur. Echocardiography confirms the shunt and guides closure assessment.'},
-  {id:'nlbbb',rhythm:'lbbb',
-    scene:'63-year-old, crushing central pain for 50 minutes. Last year’s ECG showed a narrow QRS. Sweaty, frightened. Pulse present. BP 108/68.',
-    txPrompt:'Time-critical treatment?',
-    txCorrect:['pci'],
-    txOpts:['pci','lyse','aspirin','observe','pace','amiodarone','defib','cardiovert'],
-    txWhy:'New LBBB with ischaemic symptoms is treated as a STEMI equivalent. Emergency PCI is first-line. Isolated chronic LBBB in a well patient is not.'}
-];
+
 function rhythmById(id){
   for(var i=0;i<RHYTHMS.length;i++)if(RHYTHMS[i].id===id)return RHYTHMS[i];
   return RHYTHMS[0];
@@ -2071,13 +2010,40 @@ function shuffle(arr){
   for(i=a.length-1;i>0;i--){j=Math.floor(Math.random()*(i+1));t=a[i];a[i]=a[j];a[j]=t;}
   return a;
 }
+function recentQuizIds(){
+  try{
+    var ids=JSON.parse(sessionStorage.getItem('ecgQuizRecent')||'[]');
+    return Array.isArray(ids)?ids:[];
+  }catch(e){return [];}
+}
+function sampleTake(list,n,recent){
+  var fresh,used;
+  if(!list.length||n<=0)return [];
+  fresh=shuffle(list.filter(function(c){return recent.indexOf(c.id)<0;}));
+  used=shuffle(list.filter(function(c){return recent.indexOf(c.id)>=0;}));
+  return fresh.concat(used).slice(0,Math.min(n,list.length));
+}
 function buildQuizDeck(){
-  var picked=[],seen={};
-  function take(cases,n){shuffle(cases).slice(0,n).forEach(function(c){if(!seen[c.id]){seen[c.id]=true;picked.push(c);}});}
-  take(QUIZ_CASES.filter(function(c){return c.rhythm==='pea';}),2);
-  take(QUIZ_CASES.filter(function(c){return !!c.murmur;}),3);
-  take(QUIZ_CASES.filter(function(c){return !seen[c.id];}),QUIZ_LEN-picked.length);
-  return shuffle(picked).slice(0,QUIZ_LEN);
+  var recent=recentQuizIds(),seen={},picked=[],unique=[];
+  var pea=QUIZ_CASES.filter(function(c){return c.rhythm==='pea';});
+  var arrest=QUIZ_CASES.filter(function(c){return c.rhythm!=='pea'&&(c.arrest||c.rhythm==='vf');});
+  var murmur=QUIZ_CASES.filter(function(c){return !!c.murmur;});
+  var isch=QUIZ_CASES.filter(function(c){return !!c.isch||c.id==='nlbbb';});
+  var used={};
+  var nMur=1;
+  var nIsch=1+Math.floor(Math.random()*2);
+  var nRest;
+  pea.concat(arrest,murmur,isch).forEach(function(c){used[c.id]=true;});
+  var rest=QUIZ_CASES.filter(function(c){return !used[c.id];});
+  if(nMur+nIsch>3)nIsch=3-nMur;
+  nRest=4-nMur-nIsch;
+  picked=picked.concat(sampleTake(pea,1,recent),sampleTake(arrest,1,recent),sampleTake(murmur,nMur,recent),sampleTake(isch,nIsch,recent),sampleTake(rest,nRest,recent));
+  var deck;
+  picked.forEach(function(c){if(c&&!seen[c.id]){seen[c.id]=true;unique.push(c);}});
+  if(unique.length<QUIZ_LEN)shuffle(QUIZ_CASES).forEach(function(c){if(unique.length<QUIZ_LEN&&!seen[c.id]){seen[c.id]=true;unique.push(c);}});
+  deck=shuffle(unique).slice(0,QUIZ_LEN);
+  try{sessionStorage.setItem('ecgQuizRecent',JSON.stringify(deck.map(function(c){return c.id;})));}catch(e){}
+  return deck;
 }
 function clearFx(){
   if(fx.timers)fx.timers.forEach(function(id){clearTimeout(id);});
@@ -2207,7 +2173,7 @@ function therapyPlan(tx,c,ok){
 }
 function applyTherapy(txId,ok,final){
   clearFx();
-  if(paused){paused=false;lastTs=null;var pb=document.getElementById('btnPause');if(pb){pb.classList.remove('pause-on');pb.textContent='\u23F8 Pause ECG';}}
+  if(paused)setPaused(false);
   var plan=therapyPlan(txId,quiz.case,ok);
   fx.active=true;fx.t0=performance.now();fx.ok=ok;fx.vigor=plan.vigor||1;fx.tint=plan.tint||0;
   fx.cpr=!!plan.cpr;fx.pace=!!plan.pace;fx.arrest=null;fx.vitals=null;fx.locked=true;
@@ -2297,7 +2263,28 @@ function setQuizPhase(kind,label){
   ph.className='q-phase'+(kind?' '+kind:'');
   ph.textContent=label;
 }
-function selRhythm(r){S.rhythm=r;S.bpm=r.bpm;S.pr=r.pr;S.qrs=r.qrs;S.qt=r.qt;S.st=r.st;S.tAmp=1;S.pAmp=1;gen.reset();lastBeatCnt=0;syncSliders();hydrateTraces(800);document.getElementById('riName').textContent=r.name;document.getElementById('riDesc').textContent=r.desc;var now=document.getElementById('rNow');if(now)now.textContent=r.name;var p12n=document.getElementById('p12rname');if(p12n)p12n.textContent=r.name;var tEl=document.getElementById('riTags');tEl.textContent='';r.tags.forEach(function(t){var span=document.createElement('span');var bad=t.indexOf('LIFE')>=0||t.indexOf('EMERG')>=0||t.indexOf('CPR')>=0;span.className='rtag'+(bad?' d':'');span.textContent=t;tEl.appendChild(span);});document.querySelectorAll('#rbar .rbtn').forEach(function(b){b.classList.toggle('active',b.dataset.id===r.id);b.classList.remove('q-wrong','q-right');});document.getElementById('rinfoBox').style.borderTop=r.crit?'2px solid rgba(255,68,102,.5)':'';setRhythmsOpen(false);}
+function selRhythm(r){
+  S.rhythm=r;S.bpm=r.bpm;S.pr=r.pr;S.qrs=r.qrs;S.qt=r.qt;S.st=r.st;S.tAmp=1;S.pAmp=1;
+  gen.reset();lastBeatCnt=0;syncSliders();hydrateTraces(800);
+  document.getElementById('riName').textContent=r.name;
+  document.getElementById('riDesc').textContent=r.desc;
+  var now=document.getElementById('rNow');if(now)now.textContent=r.name;
+  var p12n=document.getElementById('p12rname');if(p12n)p12n.textContent=r.name;
+  var tEl=document.getElementById('riTags');
+  tEl.textContent='';
+  r.tags.forEach(function(t){
+    var span=document.createElement('span');
+    var bad=t.indexOf('LIFE')>=0||t.indexOf('EMERG')>=0||t.indexOf('CPR')>=0;
+    span.className='rtag'+(bad?' d':'');
+    span.textContent=t;
+    tEl.appendChild(span);
+  });
+  document.querySelectorAll('#rbar .rbtn').forEach(function(b){
+    b.classList.toggle('active',b.dataset.id===r.id);
+    b.classList.remove('q-wrong','q-right');
+  });
+  document.getElementById('rinfoBox').style.borderTop=r.crit?'2px solid rgba(255,68,102,.5)':'';
+}
 function quizSetFb(cls,txt){var el=document.getElementById('qFb');if(!el)return;el.className='q-fb '+(cls||'info');el.textContent=txt;}
 function quizSyncNext(){
   var n=document.getElementById('qNext');
@@ -2332,7 +2319,7 @@ function quizApplyCase(c){
   var p12n=document.getElementById('p12rname');if(p12n)p12n.textContent='Identify this rhythm';
   if(c.isch)applyIsch({terr:c.isch.terr,pat:c.isch.pat,sev:c.isch.sev,keepView:quiz.view12!=null});
   else applyIsch({terr:'off'});
-  applyMurmur(c.murmur||null);
+  applyMurmur(c.murmur||null,{keepSound:true});
   set12Lead(quiz.view12!=null?!!quiz.view12:true);
   hydrateTraces(1000);
 }
@@ -2484,9 +2471,9 @@ function quizRelayout(){
 }
 function startQuiz(){
   if(quiz.on)return;
-  quiz.prevState={rhythm:S.rhythm,bpm:S.bpm,pr:S.pr,qrs:S.qrs,qt:S.qt,st:S.st,tAmp:S.tAmp,pAmp:S.pAmp,gain:S.gain,speed:S.speed,showGrid:S.showGrid,showAnnot:S.showAnnot,showCond:S.showCond,isch:{terr:S.isch.terr,pat:S.isch.pat,sev:S.isch.sev},murmur:S.murmur,murKind:S.murKind,leads:[traces[0]&&traces[0].lead,traces[1]&&traces[1].lead],show12:show12,paused:paused,soundOn:soundOn};
-  setMenuOpen(false);setRhythmsOpen(false);setIschOpen(false);setMurOpen(false);applyMurmur(null);
-  if(paused){paused=false;lastTs=null;simCarry=0;var pb=document.getElementById('btnPause');if(pb){pb.classList.remove('pause-on');pb.textContent='\u23F8 Pause ECG';}}
+  quiz.prevState={rhythm:S.rhythm,bpm:S.bpm,pr:S.pr,qrs:S.qrs,qt:S.qt,st:S.st,tAmp:S.tAmp,pAmp:S.pAmp,gain:S.gain,speed:S.speed,showGrid:S.showGrid,showCond:S.showCond,isch:{terr:S.isch.terr,pat:S.isch.pat,sev:S.isch.sev},murmur:S.murmur,murKind:S.murKind,leads:[traces[0]&&traces[0].lead,traces[1]&&traces[1].lead],show12:show12,paused:paused,soundOn:soundOn};
+  setMenuOpen(false);setIschOpen(false);setMurOpen(false);applyMurmur(null);
+  if(paused)setPaused(false);
   quiz.on=true;quiz.correct=0;quiz.asked=0;quiz.lastId=null;quiz.prev12=show12;quiz.case=null;
   quiz.idCorrect=0;quiz.murCorrect=0;quiz.murAsked=0;quiz.txCorrect=0;quiz.i=0;quiz.view12=null;quiz.deck=buildQuizDeck();
   document.body.classList.add('quiz-on');
@@ -2498,30 +2485,29 @@ function startQuiz(){
 }
 function exitQuiz(){
   if(!quiz.on)return;
-  setRhythmsOpen(false);setIschOpen(false);setMurOpen(false);applyMurmur(null);
+  setIschOpen(false);setMurOpen(false);applyMurmur(null);
   quiz.on=false;quiz.revealed=false;quiz.phase='id';quiz.case=null;
   clearFx();
   document.body.classList.remove('quiz-on','quiz-revealed','quiz-tx','quiz-done','tx-busy');
   var bq=document.getElementById('btnQuiz');if(bq)bq.classList.remove('on');
   var p=quiz.prevState;
   if(p){
-    S.rhythm=p.rhythm;S.bpm=p.bpm;S.pr=p.pr;S.qrs=p.qrs;S.qt=p.qt;S.st=p.st;S.tAmp=p.tAmp;S.pAmp=p.pAmp;S.gain=p.gain;S.speed=p.speed;S.showGrid=p.showGrid;S.showAnnot=p.showAnnot;S.showCond=p.showCond;
+    S.rhythm=p.rhythm;S.bpm=p.bpm;S.pr=p.pr;S.qrs=p.qrs;S.qt=p.qt;S.st=p.st;S.tAmp=p.tAmp;S.pAmp=p.pAmp;S.gain=p.gain;S.speed=p.speed;S.showGrid=p.showGrid;S.showCond=p.showCond;
     applyIsch({terr:p.isch.terr,pat:p.isch.pat,sev:p.isch.sev,keepView:true});
     applyMurmur(p.murmur);S.murKind=p.murKind;updateMurUI();
     if(p.leads[0])setLeadTrace(0,p.leads[0]);if(p.leads[1])setLeadTrace(1,p.leads[1]);
     if(show12!==p.show12)toggle12Lead(false);
-    paused=p.paused;lastTs=null;simCarry=0;
-    var pb=document.getElementById('btnPause');if(pb){pb.classList.toggle('pause-on',paused);pb.textContent=paused?'\u25B6 Resume ECG':'\u23F8 Pause ECG';}
+    lastTs=null;simCarry=0;
+    setPaused(p.paused);
     if(soundOn!==p.soundOn)toggleSound();
     gen.reset();lastBeatCnt=0;syncSliders();hydrateTraces(800);
   }
   quizRelayout();
 }
 function syncScrim(){
-  var scrim=document.getElementById('navScrim'),hdr=document.getElementById('hdr'),rbar=document.getElementById('rbar');
+  var scrim=document.getElementById('navScrim'),hdr=document.getElementById('hdr');
   if(!scrim)return;
-  var on=(hdr&&hdr.classList.contains('menu-open'))||(rbar&&rbar.classList.contains('rhythms-open'));
-  scrim.classList.toggle('on',!!on);
+  scrim.classList.toggle('on',!!(hdr&&hdr.classList.contains('menu-open')));
 }
 function setIschOpen(on){
   var bar=document.getElementById('ischBar');
@@ -2540,34 +2526,16 @@ function setMurOpen(on){
   if(btn)btn.setAttribute('aria-expanded',on?'true':'false');
 }
 function setMenuOpen(on){
-  var hdr=document.getElementById('hdr'),btn=document.getElementById('btnMenu'),bar=document.getElementById('rbar');
-  if(on){
-    if(bar)bar.classList.remove('rhythms-open');
-    var rbtn=document.getElementById('btnRhythms');
-    if(rbtn)rbtn.setAttribute('aria-expanded','false');
-  }
+  var hdr=document.getElementById('hdr'),btn=document.getElementById('btnMenu');
   if(hdr)hdr.classList.toggle('menu-open',on);
   if(btn){btn.setAttribute('aria-expanded',on?'true':'false');btn.setAttribute('aria-label',on?'Close menu':'Open menu');}
   syncScrim();
 }
-function setRhythmsOpen(on){
-  var bar=document.getElementById('rbar'),btn=document.getElementById('btnRhythms'),hdr=document.getElementById('hdr');
-  if(bar)bar.classList.toggle('rhythms-open',!!on);
-  if(btn)btn.setAttribute('aria-expanded',on?'true':'false');
-  if(on){
-    if(hdr)hdr.classList.remove('menu-open');
-  }
-  syncScrim();
-}
 function initMobile(){
-  var menu=document.getElementById('btnMenu'),scrim=document.getElementById('navScrim'),rhythms=document.getElementById('btnRhythms'),ischBtn=document.getElementById('btnIsch'),murBtn=document.getElementById('btnMur');
+  var menu=document.getElementById('btnMenu'),scrim=document.getElementById('navScrim'),ischBtn=document.getElementById('btnIsch'),murBtn=document.getElementById('btnMur');
   if(menu)menu.addEventListener('click',function(){
     var hdr=document.getElementById('hdr');
     setMenuOpen(!(hdr&&hdr.classList.contains('menu-open')));
-  });
-  if(rhythms)rhythms.addEventListener('click',function(){
-    var bar=document.getElementById('rbar');
-    setRhythmsOpen(!(bar&&bar.classList.contains('rhythms-open')));
   });
   if(ischBtn)ischBtn.addEventListener('click',function(){
     setIschOpen(true);
@@ -2587,18 +2555,12 @@ function initMobile(){
     e.stopPropagation();
     setMurOpen(false);
   });
-  var rnow=document.getElementById('rNow');
-  if(rnow)rnow.addEventListener('click',function(){
-    var bar=document.getElementById('rbar');
-    setRhythmsOpen(!(bar&&bar.classList.contains('rhythms-open')));
-  });
   if(scrim)scrim.addEventListener('click',function(){
-    setRhythmsOpen(false);
     setIschOpen(false);
     setMurOpen(false);
     setMenuOpen(false);
   });
-  ['btnPause','btnSound','btnAnnot','btnGrid','btnSettings','btnSettingsM'].forEach(function(id){
+  ['btnPause','btnPrint','btnSound','btnGrid','btnSettings','btnSettingsM'].forEach(function(id){
     var el=document.getElementById(id);
     if(el)el.addEventListener('click',function(){setMenuOpen(false);});
   });
@@ -2671,7 +2633,7 @@ function initQuiz(){
     btns[map[e.key]].click();
   });
 }
-var togSt={grid:false,annot:false,cond:true};
+var togSt={grid:false,cond:true};
 function toggleUI(k){
   togSt[k]=!togSt[k];
   if(k==='grid'){
@@ -2679,7 +2641,6 @@ function toggleUI(k){
     traces.forEach(function(t){t.redrawGrid();});
     if(t12Inited){traces12.forEach(function(t){t.redrawGrid();});if(traces12art)traces12art.redrawGrid();}
   }
-  if(k==='annot')S.showAnnot=togSt[k];
   if(k==='cond'){
     S.showCond=togSt[k];
     var ph=document.querySelector('.phases');
@@ -2691,14 +2652,157 @@ function toggleUI(k){
   var key=k.charAt(0).toUpperCase()+k.slice(1),el=document.getElementById('tog'+key);
   if(el){el.classList.toggle('on',togSt[k]);el.setAttribute('aria-pressed',togSt[k]?'true':'false');}
   if(k==='grid'){var bg=document.getElementById('btnGrid');if(bg)bg.classList.toggle('on',S.showGrid);}
-  if(k==='annot'){var ba=document.getElementById('btnAnnot');if(ba)ba.classList.toggle('on',S.showAnnot);}
+  markTracesDirty();
 }
-function syncSliders(){function sv(id,v){var e=document.getElementById(id);if(e)e.value=v;}function tx(id,v){var e=document.getElementById(id);if(e)e.textContent=v;}sv('sBPM',S.bpm);tx('dBPM',S.bpm+' bpm');sv('sPR',S.pr);tx('dPR',S.pr+' ms');sv('sQRS',S.qrs);tx('dQRS',S.qrs+' ms');sv('sQT',S.qt);tx('dQT',S.qt+' ms');sv('sST',S.st*10);tx('dST',S.st.toFixed(1)+' mV');sv('sTA',S.tAmp*100);tx('dTA',Math.round(S.tAmp*100)+' %');sv('sPA',S.pAmp*100);tx('dPA',Math.round(S.pAmp*100)+' %');sv('sGain',S.gain);tx('dGain',S.gain+' mm/mV');sv('sSpeed',S.speed);tx('dSpeed',S.speed+' mm/s');}
-function initSettings(){function bind(sid,did,key,xf,fmt){var sl=document.getElementById(sid),dp=document.getElementById(did);if(!sl)return;sl.addEventListener('input',function(){var v=parseFloat(sl.value);S[key]=xf?xf(v):v;if(dp)dp.textContent=fmt?fmt(v):v;});}bind('sPR','dPR','pr',null,function(v){return Math.round(v)+' ms';});bind('sQRS','dQRS','qrs',null,function(v){return Math.round(v)+' ms';});bind('sQT','dQT','qt',null,function(v){return Math.round(v)+' ms';});bind('sST','dST','st',function(v){return v/10;},function(v){return (v/10).toFixed(1)+' mV';});bind('sTA','dTA','tAmp',function(v){return v/100;},function(v){return Math.round(v)+' %';});bind('sPA','dPA','pAmp',function(v){return v/100;},function(v){return Math.round(v)+' %';});bind('sGain','dGain','gain',null,function(v){return Math.round(v)+' mm/mV';});bind('sSpeed','dSpeed','speed',null,function(v){return Math.round(v)+' mm/s';});var slBpm=document.getElementById('sBPM');if(slBpm)slBpm.addEventListener('input',function(){setDirectHR(parseFloat(slBpm.value));});var sp=document.getElementById('sp'),sov=document.getElementById('sov'),settingsFocus=null;function closeSettings(){sp.classList.remove('open');sp.setAttribute('aria-hidden','true');sp.setAttribute('inert','');sov.classList.remove('open');if(settingsFocus&&document.contains(settingsFocus))settingsFocus.focus();}function openSettings(){settingsFocus=document.activeElement;sp.removeAttribute('inert');sp.setAttribute('aria-hidden','false');sp.classList.add('open');sov.classList.add('open');setMenuOpen(false);document.getElementById('sclose').focus();}document.getElementById('btnSettings').addEventListener('click',openSettings);var sm=document.getElementById('btnSettingsM');if(sm)sm.addEventListener('click',openSettings);document.getElementById('sclose').addEventListener('click',closeSettings);sov.addEventListener('click',closeSettings);sp.addEventListener('keydown',function(e){if(e.key!=='Tab')return;var f=sp.querySelectorAll('button:not([disabled]),input:not([disabled]),select:not([disabled]),[tabindex]:not([tabindex="-1"])');if(!f.length)return;var first=f[0],last=f[f.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}});document.getElementById('btnGrid').addEventListener('click',function(){toggleUI('grid');});document.getElementById('btnAnnot').addEventListener('click',function(){toggleUI('annot');});
-  [['togGrid','grid'],['togAnnot','annot'],['togCond','cond']].forEach(function(p){
+function traceWindow(tr,count){
+  var out=[],start=tr.wh-count,i,si;
+  for(i=0;i<count;i++){
+    si=start+i;
+    out.push(si<0?0:tr.buf[si&(tr.BUF-1)]);
+  }
+  return out;
+}
+function printLeadSet(){
+  var leads=[];
+  if(show12&&t12Inited&&traces12.length>=13){
+    traces12.slice(0,12).forEach(function(tr){leads.push({name:tr.lead,trace:tr,wide:false});});
+    leads.push({name:traces12[12].lead+' rhythm',trace:traces12[12],wide:true});
+  }else{
+    traces.forEach(function(tr){if(!tr.isArt)leads.push({name:tr.lead,trace:tr,wide:true});});
+  }
+  return leads;
+}
+function printEcg(){
+  if(!paused)setPaused(true);
+  var frame=document.getElementById('printFrame');
+  var win=frame&&frame.contentWindow;
+  if(!win)return;
+  var speed=S.speed,gain=S.gain,sr=SR;
+  var leads=printLeadSet();
+  var cells=leads.filter(function(l){return !l.wide;});
+  var strips=leads.filter(function(l){return l.wide;});
+  var cellW=64,stripW=270,cellH=38,stripH=cells.length?32:72;
+  function countFor(wMm){return Math.max(80,Math.floor(wMm/speed*sr));}
+  var spec={
+    title:S.rhythm.name,
+    meta:Math.round(S.bpm)+' bpm · '+speed+' mm/s · '+gain+' mm/mV',
+    speed:speed,gain:gain,sr:sr,
+    cells:cells.map(function(l){return {name:l.name,w:cellW,h:cellH,samples:traceWindow(l.trace,countFor(cellW))};}),
+    strips:strips.map(function(l){return {name:l.name,w:stripW,h:stripH,samples:traceWindow(l.trace,countFor(stripW))};})
+  };
+  var doc=win.document;
+  doc.open();
+  doc.write('<!DOCTYPE html><html><head><title>ECG</title><style>@page{size:A4 landscape;margin:8mm}html,body{margin:0;background:#fff;color:#111;font-family:Arial,sans-serif}h1{font-size:14px;margin:0 0 1mm}p{font-size:11px;margin:0 0 3mm}.grid{display:grid;grid-template-columns:repeat(4,64mm);gap:2mm}.lead{break-inside:avoid}.lead b{display:block;font-size:11px;margin:0 0 1mm}.strip{margin-top:3mm}canvas{display:block;background:#fff}</style></head><body><h1 id="title"></h1><p id="meta"></p><div class="grid" id="grid"></div><div id="strips"></div></body></html>');
+  doc.close();
+  doc.getElementById('title').textContent=spec.title;
+  doc.getElementById('meta').textContent=spec.meta;
+  function paint(item,hostClass){
+    var box=doc.createElement('div');
+    box.className=hostClass;
+    var label=doc.createElement('b');
+    label.textContent=item.name;
+    var canvas=doc.createElement('canvas');
+    box.appendChild(label);
+    box.appendChild(canvas);
+    (hostClass==='lead'?doc.getElementById('grid'):doc.getElementById('strips')).appendChild(box);
+    drawPrintLead(canvas,item.samples,item.w,item.h,spec.speed,spec.gain,spec.sr);
+  }
+  spec.cells.forEach(function(item){paint(item,'lead');});
+  spec.strips.forEach(function(item){paint(item,'strip');});
+  setTimeout(function(){try{win.focus();win.print();}catch(e){}},120);
+}
+function drawPrintLead(canvas,samples,wMm,hMm,speed,gain,sr){
+  var ppm=6,w=Math.round(wMm*ppm),h=Math.round(hMm*ppm),c=canvas.getContext('2d'),x,y,i;
+  canvas.width=w;canvas.height=h;
+  canvas.style.width=wMm+'mm';canvas.style.height=hMm+'mm';
+  c.fillStyle='#fff';c.fillRect(0,0,w,h);
+  c.lineWidth=0.6;c.strokeStyle='#f6d0d0';
+  for(x=0;x<=w;x+=ppm){c.beginPath();c.moveTo(x,0);c.lineTo(x,h);c.stroke();}
+  for(y=0;y<=h;y+=ppm){c.beginPath();c.moveTo(0,y);c.lineTo(w,y);c.stroke();}
+  c.strokeStyle='#e7a3a3';
+  for(x=0;x<=w;x+=ppm*5){c.beginPath();c.moveTo(x,0);c.lineTo(x,h);c.stroke();}
+  for(y=0;y<=h;y+=ppm*5){c.beginPath();c.moveTo(0,y);c.lineTo(w,y);c.stroke();}
+  var mmPerUnit=100/Math.max(1,gain),pxPerSample=(speed/sr)*ppm,mid=h*0.62;
+  c.beginPath();c.strokeStyle='#111';c.lineWidth=1.3;c.lineJoin='round';c.lineCap='round';
+  for(i=0;i<samples.length;i++){
+    x=i*pxPerSample;y=mid-samples[i]*mmPerUnit*ppm;
+    if(i===0)c.moveTo(x,y);else c.lineTo(x,y);
+  }
+  c.stroke();
+}
+function syncSliders(){
+  function sv(id,v){var e=document.getElementById(id);if(e)e.value=v;}
+  function tx(id,v){var e=document.getElementById(id);if(e)e.textContent=v;}
+  sv('sBPM',S.bpm);tx('dBPM',S.bpm+' bpm');
+  sv('sPR',S.pr);tx('dPR',S.pr+' ms');
+  sv('sQRS',S.qrs);tx('dQRS',S.qrs+' ms');
+  sv('sQT',S.qt);tx('dQT',S.qt+' ms');
+  sv('sST',S.st*10);tx('dST',S.st.toFixed(1)+' mV');
+  sv('sTA',S.tAmp*100);tx('dTA',Math.round(S.tAmp*100)+' %');
+  sv('sPA',S.pAmp*100);tx('dPA',Math.round(S.pAmp*100)+' %');
+  sv('sGain',S.gain);tx('dGain',S.gain+' mm/mV');
+  sv('sSpeed',S.speed);tx('dSpeed',S.speed+' mm/s');
+}
+function initSettings(){
+  function bind(sid,did,key,xf,fmt){
+    var sl=document.getElementById(sid),dp=document.getElementById(did);
+    if(!sl)return;
+    sl.addEventListener('input',function(){
+      var v=parseFloat(sl.value);
+      S[key]=xf?xf(v):v;
+      if(dp)dp.textContent=fmt?fmt(v):v;
+      markTracesDirty();
+    });
+  }
+  bind('sPR','dPR','pr',null,function(v){return Math.round(v)+' ms';});
+  bind('sQRS','dQRS','qrs',null,function(v){return Math.round(v)+' ms';});
+  bind('sQT','dQT','qt',null,function(v){return Math.round(v)+' ms';});
+  bind('sST','dST','st',function(v){return v/10;},function(v){return (v/10).toFixed(1)+' mV';});
+  bind('sTA','dTA','tAmp',function(v){return v/100;},function(v){return Math.round(v)+' %';});
+  bind('sPA','dPA','pAmp',function(v){return v/100;},function(v){return Math.round(v)+' %';});
+  bind('sGain','dGain','gain',null,function(v){return Math.round(v)+' mm/mV';});
+  bind('sSpeed','dSpeed','speed',null,function(v){return Math.round(v)+' mm/s';});
+  var slBpm=document.getElementById('sBPM');
+  if(slBpm)slBpm.addEventListener('input',function(){setDirectHR(parseFloat(slBpm.value));});
+  var sp=document.getElementById('sp'),sov=document.getElementById('sov'),settingsFocus=null;
+  function closeSettings(){
+    sp.classList.remove('open');
+    sp.setAttribute('aria-hidden','true');
+    sp.setAttribute('inert','');
+    sov.classList.remove('open');
+    if(settingsFocus&&document.contains(settingsFocus))settingsFocus.focus();
+  }
+  function openSettings(){
+    settingsFocus=document.activeElement;
+    sp.removeAttribute('inert');
+    sp.setAttribute('aria-hidden','false');
+    sp.classList.add('open');
+    sov.classList.add('open');
+    setMenuOpen(false);
+    document.getElementById('sclose').focus();
+  }
+  document.getElementById('btnSettings').addEventListener('click',openSettings);
+  var sm=document.getElementById('btnSettingsM');
+  if(sm)sm.addEventListener('click',openSettings);
+  document.getElementById('sclose').addEventListener('click',closeSettings);
+  sov.addEventListener('click',closeSettings);
+  sp.addEventListener('keydown',function(e){
+    if(e.key!=='Tab')return;
+    var f=sp.querySelectorAll('button:not([disabled]),input:not([disabled]),select:not([disabled]),[tabindex]:not([tabindex="-1"])');
+    if(!f.length)return;
+    var first=f[0],last=f[f.length-1];
+    if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}
+    else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}
+  });
+  document.getElementById('btnGrid').addEventListener('click',function(){toggleUI('grid');});
+  [['togGrid','grid'],['togCond','cond']].forEach(function(p){
     var tel=document.getElementById(p[0]);
     if(tel)tel.addEventListener('click',function(){toggleUI(p[1]);});
-  });document.getElementById('btnPause').addEventListener('click',togglePause);document.getElementById('btnSound').addEventListener('click',toggleSound);document.addEventListener('pointerdown',function(){if(soundOn)ensureAudio();},{passive:true});
+  });
+  document.getElementById('btnPause').addEventListener('click',togglePause);
+  document.getElementById('btnPrint').addEventListener('click',printEcg);
+  document.getElementById('btnSound').addEventListener('click',toggleSound);
+  document.addEventListener('pointerdown',function(){if(soundOn)ensureAudio();},{passive:true});
   /* HR +/- hold-to-repeat */
   var hrTimer=null,hrDelay=null;
   function hrDown(delta){
@@ -2754,8 +2858,6 @@ function initSettings(){function bind(sid,did,key,xf,fmt){var sl=document.getEle
     if(e.key==='Escape'){
       var spEl=document.getElementById('sp'),sovEl=document.getElementById('sov');
       if(spEl&&spEl.classList.contains('open')){document.getElementById('sclose').click();return;}
-      var rbarEl=document.getElementById('rbar');
-      if(rbarEl&&rbarEl.classList.contains('rhythms-open')){setRhythmsOpen(false);return;}
       var hdrEl=document.getElementById('hdr');
       if(hdrEl&&hdrEl.classList.contains('menu-open')){setMenuOpen(false);return;}
       var ischBarEl=document.getElementById('ischBar');
@@ -2768,9 +2870,10 @@ function initSettings(){function bind(sid,did,key,xf,fmt){var sl=document.getEle
       togglePause();
     }
   });}
+window.addEventListener('resize',resizeAllTraces);
 window.addEventListener('load',function(){
   traces=[new Trace('c1','w1','I'),new Trace('c2','w2','II'),new Trace('c3','w3','ART')];
-  initRhythm();initSettings();initIsch();initMur();initQuiz();initMobile();syncSliders();selRhythm(RHYTHMS[0]);
+  initRhythm();initSettings();initIsch();initMur();initQuiz();initMobile();initHeartPaneResize();syncSliders();selRhythm(RHYTHMS[0]);
   for(var li=0;li<2;li++){
     (function(idx){
       var sel=document.getElementById('selLead'+idx);
@@ -2784,13 +2887,14 @@ window.addEventListener('load',function(){
           var sub=document.getElementById('subLead'+idx);
           if(sub)sub.textContent='ECG';
           sel.style.color='#00ff88';
+          if(idx===0)viewLeadLock=true;
           hydrateTraces(400);
         });
       }
     })(li);
   }
   try{
-    if(typeof THREE==='undefined')throw new Error('Three.js CDN not loaded');
+    if(typeof THREE==='undefined')throw new Error('Three.js failed to load');
     initHeart();
   }catch(err){
     var eb=document.getElementById('errBox');
