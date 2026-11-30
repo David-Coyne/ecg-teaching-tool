@@ -43,14 +43,23 @@ body{display:flex;flex-direction:column}
 #vBP .vv,#vBP12 .vv{color:#ff4466;white-space:nowrap}
 .hbtn{padding:5px 10px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);border-radius:6px;color:#8896b3;font-size:11px;font-weight:500;cursor:pointer;transition:.2s;white-space:nowrap}
 .hbtn:hover{background:rgba(255,255,255,.09);color:#e8edf8}
-.hbtn:focus-visible,.rbtn:focus-visible,.hr-btn:focus-visible,.ctr-btn:focus-visible,.sclose:focus-visible,.lead-select:focus-visible,.q-opt:focus-visible,.qbtn:focus-visible,.imenu-x:focus-visible,input[type=range]:focus-visible{
+.hbtn:focus-visible,.rbtn:focus-visible,.hr-btn:focus-visible,.ctr-btn:focus-visible,.sclose:focus-visible,.lead-select:focus-visible,.q-opt:focus-visible,.qbtn:focus-visible,.imenu-x:focus-visible,.zoom-x:focus-visible,input[type=range]:focus-visible{
   outline:2px solid #00ff88;outline-offset:2px;
 }
 .hbtn.on{background:rgba(0,255,136,.12);border-color:rgba(0,255,136,.4);color:#00ff88}
 .hbtn.pause-on{background:rgba(255,187,51,.12);border-color:rgba(255,187,51,.4);color:#ffbb33}
 .cap-group{display:flex;align-items:center;min-width:0}
-.cap-print{max-width:0;opacity:0;margin:0;padding-left:0;padding-right:0;border-width:0;overflow:hidden;pointer-events:none;transform:translateX(8px);transition:max-width .28s ease,opacity .2s ease,padding .28s ease,margin .28s ease,transform .28s ease,border-width .28s}
-.cap-group.captured .cap-print{max-width:84px;opacity:1;margin-right:6px;padding:5px 10px;border-width:1px;pointer-events:auto;transform:none}
+.cap-zoom{position:relative;display:flex;align-items:center}
+.cap-print,#btnZoom{max-width:0;height:0;min-height:0;opacity:0;margin:0;padding:0;border-width:0;overflow:hidden;pointer-events:none;transform:translateX(8px);transition:max-width .28s ease,opacity .2s ease,padding .28s ease,margin .28s ease,transform .28s ease,border-width .28s,height .28s ease}
+.cap-group.captured .cap-print{max-width:84px;height:auto;opacity:1;margin-right:6px;padding:5px 10px;border-width:1px;pointer-events:auto;transform:none}
+.cap-group.captured #btnZoom{max-width:92px;height:auto;opacity:1;margin-right:6px;padding:5px 10px;border-width:1px;pointer-events:auto;transform:none}
+.cap-group.captured #btnZoom.zoom-on{max-width:118px;padding-right:26px}
+.zoom-x{display:none;position:absolute;top:50%;right:12px;z-index:2;width:16px;height:16px;padding:0;border:0;border-radius:50%;background:#ff4466;color:#fff;font-size:12px;font-weight:800;line-height:1;cursor:pointer;align-items:center;justify-content:center;transform:translateY(-50%)}
+.zoom-x:hover{background:#ff6b86}
+.cap-zoom.zoom-on .zoom-x{display:flex}
+#ecgLoupe{display:none;position:fixed;z-index:90;left:0;top:0;width:176px;height:176px;border-radius:50%;overflow:hidden;pointer-events:none;background:#060b18;box-shadow:0 10px 28px rgba(0,0,0,.55),0 0 0 2px rgba(0,255,136,.85)}
+#ecgLoupe.show{display:block}
+#ecgLoupe canvas{display:block;width:176px;height:176px}
 .hbtn.snd-on{background:rgba(0,221,255,.10);border-color:rgba(0,221,255,.35);color:#00ddff}
 .main{display:flex;flex:1;overflow:hidden}
 .lp{position:relative;width:306px;flex-shrink:0;display:flex;flex-direction:column;background:#0a1020;border-right:1px solid rgba(255,255,255,.07);overflow:hidden}
@@ -288,7 +297,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:13px;heigh
 #ischBar:not(.isch-step-terr) #ischTerrRow,
 #ischBar:not(.isch-step-terr) .isch-h{display:none}
 @media (prefers-reduced-motion:reduce){
-  #ischBar .isch,#murBar .mur,.cap-print{transition:none}
+  #ischBar .isch,#murBar .mur,.cap-print,#btnZoom{transition:none}
   .orient-phone-body{animation:none}
 }
 #murBar:not(.mur-open) #murLesRow,
@@ -356,10 +365,15 @@ html,body{overscroll-behavior:none}
   .hnav{display:none;position:absolute;top:calc(100% + 4px);right:max(8px,env(safe-area-inset-right));flex-direction:column;align-items:stretch;gap:4px;min-width:210px;margin-left:0;padding:8px;background:#0e1630;border:1px solid rgba(255,255,255,.12);border-radius:10px;box-shadow:0 12px 32px rgba(0,0,0,.45);z-index:60}
   .hdr.menu-open .hnav{display:flex}
   .hnav .hbtn{width:100%;text-align:left;padding:10px 12px;font-size:13px}
-  .hnav .cap-group{width:100%}
+  .hnav .cap-group{width:100%;flex-direction:column;align-items:stretch;gap:4px}
+  .hnav .cap-group:not(.captured){gap:0}
   .hnav .cap-group #btnPause{flex:1;width:auto}
-  .hnav .cap-group .cap-print{width:auto;text-align:center}
-  .cap-group.captured .cap-print{padding:10px 12px}
+  .hnav .cap-group .cap-print,.hnav .cap-group #btnZoom{width:auto;text-align:left}
+  .cap-group.captured .cap-print,.cap-group.captured #btnZoom{padding:10px 12px}
+  .hnav .cap-group.captured .cap-print,
+  .hnav .cap-group.captured #btnZoom{max-width:none;width:100%;margin-right:0}
+  .hnav .cap-group.captured #btnZoom.zoom-on{padding-right:32px}
+  .hnav .zoom-x{right:10px}
   .hdr.menu-open .hnav .m-only,.hnav .m-only{display:block}
   .hdr.menu-open ~ .nav-scrim,.nav-scrim.on{display:block}
   .main{flex-direction:column}
@@ -526,6 +540,10 @@ html,body{overscroll-behavior:none}
   <div class="pulse-dot"></div>
   <nav class="hnav" id="hnav">
     <div class="cap-group" id="capGroup">
+      <div class="cap-zoom" id="zoomWrap">
+        <button type="button" class="hbtn" id="btnZoom" aria-hidden="true" tabindex="-1" aria-pressed="false">Zoom in</button>
+        <button type="button" class="zoom-x" id="btnZoomX" aria-label="Close zoom" aria-hidden="true" tabindex="-1">×</button>
+      </div>
       <button type="button" class="hbtn cap-print" id="btnPrint" aria-hidden="true" tabindex="-1">Print</button>
       <button type="button" class="hbtn" id="btnPause" aria-pressed="false">Capture ECG</button>
     </div>
@@ -810,6 +828,7 @@ html,body{overscroll-behavior:none}
   </div>
 </div>
 <iframe id="printFrame" title="ECG print" style="position:fixed;width:0;height:0;border:0"></iframe>
+<div id="ecgLoupe" aria-hidden="true"><canvas id="ecgLoupeCv" width="176" height="176"></canvas></div>
 <script src="js/clinical.js"></script>
 <script>(function(){
 'use strict';
@@ -1727,8 +1746,9 @@ function loop(ts){
   if(!paused)updateVitals(eff);
   if(hRen&&hSc&&hCam)hRen.render(hSc,hCam);
 }
+var zoomOn=false,zoomForcedGrid=false;
 function syncCaptureButton(){
-  var btn=document.getElementById('btnPause'),group=document.getElementById('capGroup'),printBtn=document.getElementById('btnPrint');
+  var btn=document.getElementById('btnPause'),group=document.getElementById('capGroup'),printBtn=document.getElementById('btnPrint'),zoomBtn=document.getElementById('btnZoom'),zoomX=document.getElementById('btnZoomX'),zoomWrap=document.getElementById('zoomWrap');
   if(btn){
     btn.classList.toggle('pause-on',paused);
     btn.setAttribute('aria-pressed',paused?'true':'false');
@@ -1740,10 +1760,106 @@ function syncCaptureButton(){
     printBtn.tabIndex=paused?0:-1;
     printBtn.setAttribute('aria-hidden',paused?'false':'true');
   }
+  if(zoomBtn){
+    zoomBtn.tabIndex=paused?0:-1;
+    zoomBtn.setAttribute('aria-hidden',paused?'false':'true');
+    zoomBtn.classList.toggle('on',zoomOn);
+    zoomBtn.classList.toggle('zoom-on',zoomOn);
+    zoomBtn.setAttribute('aria-pressed',zoomOn?'true':'false');
+  }
+  if(zoomWrap)zoomWrap.classList.toggle('zoom-on',zoomOn);
+  if(zoomX){
+    var showX=paused&&zoomOn;
+    zoomX.tabIndex=showX?0:-1;
+    zoomX.setAttribute('aria-hidden',showX?'false':'true');
+  }
+}
+function hideLoupe(){
+  var loupe=document.getElementById('ecgLoupe');
+  if(loupe)loupe.classList.remove('show');
+}
+function traceByCanvas(cv){
+  var i;
+  if(!cv||cv.tagName!=='CANVAS')return null;
+  for(i=0;i<traces.length;i++){if(traces[i]&&traces[i].cv===cv&&!traces[i].isArt)return traces[i];}
+  for(i=0;i<traces12.length;i++){if(traces12[i]&&traces12[i].cv===cv&&!traces12[i].isArt)return traces12[i];}
+  return null;
+}
+function paintLoupe(tr,mx,my){
+  var loupe=document.getElementById('ecgLoupe'),cv=document.getElementById('ecgLoupeCv');
+  if(!loupe||!cv||!tr||tr.w<2||tr.h<2){hideLoupe();return;}
+  var d=176,z=3,dpr=window.devicePixelRatio||1;
+  if(cv.width!==Math.round(d*dpr)){cv.width=Math.round(d*dpr);cv.height=Math.round(d*dpr);}
+  var c=cv.getContext('2d');
+  c.setTransform(dpr,0,0,dpr,0,0);
+  var src=d/z,left=mx-src/2,top=my-src/2,w=tr.w,h=tr.h;
+  var spp=Math.max(1,Math.round(50/Math.max(1,S.speed)));
+  var curX=Math.floor((tr.wh/spp)%w),eraseW=Math.min(34,w);
+  c.clearRect(0,0,d,d);
+  c.save();
+  c.beginPath();c.arc(d/2,d/2,d/2-1,0,Math.PI*2);c.clip();
+  c.fillStyle='#060b18';c.fillRect(0,0,d,d);
+  var x,y,lx,ly,x0,y0;
+  c.lineWidth=0.6;c.strokeStyle='rgba(200,60,60,0.22)';
+  x0=Math.floor(left/4)*4;
+  for(x=x0;x<left+src+4;x+=4){lx=(x-left)*z;c.beginPath();c.moveTo(lx,0);c.lineTo(lx,d);c.stroke();}
+  y0=Math.floor(top/4)*4;
+  for(y=y0;y<top+src+4;y+=4){ly=(y-top)*z;c.beginPath();c.moveTo(0,ly);c.lineTo(d,ly);c.stroke();}
+  c.lineWidth=1.15;c.strokeStyle='rgba(200,60,60,0.5)';
+  x0=Math.floor(left/20)*20;
+  for(x=x0;x<left+src+20;x+=20){lx=(x-left)*z;c.beginPath();c.moveTo(lx,0);c.lineTo(lx,d);c.stroke();}
+  y0=Math.floor(top/20)*20;
+  for(y=y0;y<top+src+20;y+=20){ly=(y-top)*z;c.beginPath();c.moveTo(0,ly);c.lineTo(d,ly);c.stroke();}
+  c.strokeStyle='rgba(255,255,255,0.12)';c.lineWidth=1;
+  ly=(h*0.5-top)*z;c.beginPath();c.moveTo(0,ly);c.lineTo(d,ly);c.stroke();
+  c.shadowBlur=8;c.shadowColor='rgba(0,255,136,.45)';
+  c.strokeStyle='#00ff88';c.lineWidth=2.2;c.lineJoin='round';c.beginPath();
+  var started=false,px,sx,age,si,v,py;
+  for(lx=0;lx<=d;lx++){
+    sx=left+lx/z;px=Math.round(sx);
+    if(px<0||px>=w||((px-curX+w)%w)<eraseW){started=false;continue;}
+    age=(curX-px+w)%w;si=tr.wh-1-Math.round(age*spp);
+    if(si<0){started=false;continue;}
+    v=tr.buf[si&(tr.BUF-1)];py=h*0.5-v*(h*0.38);ly=(py-top)*z;
+    if(!started){c.moveTo(lx,ly);started=true;}else c.lineTo(lx,ly);
+  }
+  c.stroke();
+  c.restore();
+  loupe.classList.add('show');
+}
+function placeLoupe(cx,cy){
+  var loupe=document.getElementById('ecgLoupe');
+  if(!loupe)return;
+  var d=176;
+  loupe.style.left=(cx-d/2)+'px';
+  loupe.style.top=(cy-d/2)+'px';
+}
+function onZoomPointer(e){
+  if(!zoomOn){hideLoupe();return;}
+  var tr=traceByCanvas(e.target);
+  if(!tr){hideLoupe();return;}
+  var r=tr.cv.getBoundingClientRect();
+  placeLoupe(e.clientX,e.clientY);
+  paintLoupe(tr,e.clientX-r.left,e.clientY-r.top);
+}
+function setZoom(on){
+  on=!!on&&paused;
+  if(zoomOn===on)return;
+  zoomOn=on;
+  document.body.classList.toggle('ecg-zoom',zoomOn);
+  if(zoomOn){
+    zoomForcedGrid=!S.showGrid;
+    if(zoomForcedGrid)toggleUI('grid');
+  }else{
+    hideLoupe();
+    if(zoomForcedGrid&&S.showGrid)toggleUI('grid');
+    zoomForcedGrid=false;
+  }
+  syncCaptureButton();
 }
 function setPaused(on){
   paused=!!on;
-  if(!paused){lastTs=null;simCarry=0;}
+  if(!paused){lastTs=null;simCarry=0;if(zoomOn)setZoom(false);}
   else markTracesDirty();
   syncCaptureButton();
 }
@@ -2560,7 +2676,7 @@ function initMobile(){
     setMurOpen(false);
     setMenuOpen(false);
   });
-  ['btnPause','btnPrint','btnSound','btnGrid','btnSettings','btnSettingsM'].forEach(function(id){
+  ['btnPause','btnPrint','btnZoom','btnZoomX','btnSound','btnGrid','btnSettings','btnSettingsM'].forEach(function(id){
     var el=document.getElementById(id);
     if(el)el.addEventListener('click',function(){setMenuOpen(false);});
   });
@@ -2801,6 +2917,10 @@ function initSettings(){
   });
   document.getElementById('btnPause').addEventListener('click',togglePause);
   document.getElementById('btnPrint').addEventListener('click',printEcg);
+  document.getElementById('btnZoom').addEventListener('click',function(){if(paused)setZoom(!zoomOn);});
+  document.getElementById('btnZoomX').addEventListener('click',function(e){e.preventDefault();e.stopPropagation();setZoom(false);});
+  document.addEventListener('pointermove',onZoomPointer);
+  document.addEventListener('pointerdown',onZoomPointer);
   document.getElementById('btnSound').addEventListener('click',toggleSound);
   document.addEventListener('pointerdown',function(){if(soundOn)ensureAudio();},{passive:true});
   /* HR +/- hold-to-repeat */
