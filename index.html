@@ -885,6 +885,10 @@ html,body{overscroll-behavior:none}
 <iframe id="printFrame" title="ECG print" style="position:fixed;width:0;height:0;border:0"></iframe>
 <div id="ecgLoupe" aria-hidden="true"><canvas id="ecgLoupeCv" width="176" height="176"></canvas></div>
 <script src="js/clinical.js"></script>
+<script src="js/heartkit.js"></script>
+<script src="js/heartsection.js"></script>
+<script src="js/heartext.js"></script>
+<script src="js/heartdress.js"></script>
 <script src="js/heart3d.js"></script>
 <script>(function(){
 'use strict';
@@ -1113,9 +1117,9 @@ Trace.prototype.draw=function(){
 };
 Trace.prototype.redrawGrid=function(){this._grid();};
 var hSc,hCam,hRen,hGrp,hM={},hN={},hRX=0,hRY=0,drag=false,orbitLock=false,lmx=0,lmy=0,autoSpin=false,hMeshes=[],hClip=null,hCamDist=9.8,hZoom=1,orbitPtrs={},pinchDist=0,pinchZoom=1,hAxis=null,viewLeadLock=false,viewLeadId='',leadAnat=null,heartPaneW=0;
-var HEART_HOME={rx:0.2,ry:-0.22,camY:0.06,camZ:6.55,scale:1};
+var HEART_HOME={rx:0.06,ry:0,camY:0.06,camZ:6.55,scale:1};
 var HEART_FIT_ASPECT=305/778;
-var HEART_VIEW_KEY='ecgHeartView.v6';
+var HEART_VIEW_KEY='ecgHeartView.v7';
 function heartViewSize(){
   var cv=document.getElementById('hc'),ww=document.getElementById('hwrap');
   var w=(cv&&cv.clientWidth)||(ww&&ww.clientWidth)||306;
@@ -1209,7 +1213,8 @@ function initHeartPaneResize(){
 }
 function applyCamZ(){
   if(!hCam)return;
-  var z=Math.max(2.2,Math.min(24,fitBaseZ()*hZoom));
+  var bz=fitBaseZ(),z=Math.max(2.2,Math.min(24,bz*hZoom));
+  if(window.Heart3D&&Heart3D.setFitDistance)Heart3D.setFitDistance(bz);
   hCam.position.z=z;
   hCamDist=z;
 }
@@ -1489,7 +1494,7 @@ function updateLeadView(){
   if(side.lengthSq()<1e-6)side.set(1,0,0);
   side.normalize();
   var up=new THREE.Vector3().crossVectors(side,leadW).normalize();
-  hAxis.position.copy(hGrp.position).addScaledVector(leadW,1.05).addScaledVector(up,1.15);
+  hAxis.position.copy(hGrp.position).addScaledVector(leadW,1.05).addScaledVector(up,Heart3D.top());
   hAxis.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(leadW,up,side));
   hAxis.scale.copy(hGrp.scale).multiplyScalar(0.62);
   var tag=document.getElementById('viewLead');
