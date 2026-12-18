@@ -2,7 +2,7 @@
    Local frame (before the view orbit on hGrp):
      +Y superior, -Y apex, +X patient's left, -Z posterior, +Z anterior.
    External: closed epicardium. Coronal: anterior wall removed, four chambers
-   en face. Sagittal: left long-axis section, valves seen in profile. */
+   en face. */
 var Heart3D = (function () {
   'use strict';
   var TAU = Math.PI * 2;
@@ -191,42 +191,12 @@ var Heart3D = (function () {
     return g;
   }
 
-  function makeProfileValve(radius, mat, annulusMat, flow) {
-    var g = new THREE.Group();
-    var ring = new THREE.Mesh(new THREE.TorusGeometry(radius, Math.max(0.01, radius * 0.1), 6, 18), annulusMat);
-    ring.rotation.x = Math.PI / 2;
-    g.add(ring);
-    var geo = cuspGeo(radius * 0.92);
-    var leaves = [];
-    [-1, 1].forEach(function (dir) {
-      var piv = new THREE.Group();
-      piv.position.set(dir * radius * 0.2, 0, 0.01);
-      var leaf = new THREE.Mesh(geo, mat);
-      leaf.userData.closedZ = dir > 0 ? Math.PI / 2 : -Math.PI / 2;
-      leaf.userData.openZ = flow > 0 ? 0 : (dir > 0 ? Math.PI : -Math.PI);
-      piv.add(leaf);
-      g.add(piv);
-      leaves.push(leaf);
-    });
-    g.userData.leaves = leaves;
-    g.userData.profile = true;
-    g.userData.open = 0.2;
-    return g;
-  }
-
   function setValve(valve, amount) {
     var t = clamp(amount, 0, 1);
     valve.userData.open = t;
-    var leaves = valve.userData.leaves;
-    var i;
-    if (valve.userData.profile) {
-      for (i = 0; i < leaves.length; i++) {
-        leaves[i].rotation.z = lerp(leaves[i].userData.closedZ, leaves[i].userData.openZ, t);
-      }
-      return;
-    }
     var ang = lerp(valve.userData.closedX, valve.userData.openX, t);
-    for (i = 0; i < leaves.length; i++) leaves[i].rotation.x = ang;
+    var leaves = valve.userData.leaves;
+    for (var i = 0; i < leaves.length; i++) leaves[i].rotation.x = ang;
   }
 
   function Flow(parent, spec) {
@@ -342,6 +312,7 @@ var Heart3D = (function () {
     var vent = new THREE.Group();
     var epiMesh = track(new THREE.Mesh(buildEpicardium(), epiPaint), hMeshes);
     epiMesh.position.set(0.06, 0.02, 0.04);
+    captureRest(epiMesh);
     vent.add(epiMesh);
     root.add(vent);
     function openedShell(yaw, zCut) {
@@ -354,7 +325,6 @@ var Heart3D = (function () {
       return m;
     }
     var corShell = openedShell(0, 0.04);
-    var sagShell = openedShell(-Math.PI / 2, -0.02);
 
     function auricle(pos, scl, rot) {
       var g = new THREE.SphereGeometry(1, 18, 14);
@@ -422,6 +392,17 @@ var Heart3D = (function () {
     }
     pap(lv.scaleG, -0.06, -0.28, -0.12);
     pap(lv.scaleG, 0.1, -0.32, -0.14);
+    pap(lv.scaleG, 0.02, -0.38, -0.08);
+    function ridge(parent, x, y, z, h) {
+      var m = track(new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.022, h, 6), meat), hMeshes);
+      m.position.set(x, y, z);
+      parent.add(m);
+      cutMuscles.push(m);
+    }
+    ridge(lv.scaleG, -0.18, -0.08, -0.1, 0.36);
+    ridge(lv.scaleG, 0.2, -0.12, -0.1, 0.32);
+    ridge(rv.scaleG, 0.12, -0.04, -0.08, 0.28);
+    ridge(rv.scaleG, -0.14, 0.02, -0.08, 0.24);
     var band = track(new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.42, 6), meat), hMeshes);
     band.rotation.z = Math.PI / 2;
     band.position.set(0.0, -0.08, -0.1);
@@ -453,35 +434,6 @@ var Heart3D = (function () {
     placeValve(aov, lv, valveRest.aov);
     placeValve(tv, rv, valveRest.tv);
     placeValve(pv, rv, valveRest.pv);
-
-    var SAG = {
-      lv: { c: [-0.06, -0.24, 0.0], r: [0.48, 0.9, 0.42], wall: 0.22 },
-      rv: { c: [0.46, -0.1, 0.04], r: [0.32, 0.58, 0.32], wall: 0.05 },
-      ra: { c: [0.38, 0.42, 0.02], r: [0.28, 0.24, 0.22], wall: 0.04 },
-      la: { c: [-0.14, 0.5, -0.02], r: [0.34, 0.26, 0.24], wall: 0.04 }
-    };
-    var sagRoot = new THREE.Group();
-    root.add(sagRoot);
-    var slv = addChamber('lv', { outer: epiDeep, full: epiDeep }, sagRoot, SAG);
-    var srv = addChamber('rv', { outer: epi, full: epi }, sagRoot, SAG);
-    var sra = addChamber('ra', { outer: epi, full: epi }, sagRoot, SAG);
-    var sla = addChamber('la', { outer: epiDeep, full: epiDeep }, sagRoot, SAG);
-    slv.full.visible = false;
-    srv.full.visible = false;
-    var smv = makeProfileValve(0.18, valveMat, annulusMat, -1);
-    var stv = makeProfileValve(0.16, valveMat, annulusMat, -1);
-    var saov = makeProfileValve(0.14, valveMat, annulusMat, 1);
-    var spv = makeProfileValve(0.13, valveMat, annulusMat, 1);
-    slv.rig.add(smv, saov);
-    srv.rig.add(stv, spv);
-    placeValve(smv, slv, [-0.02, 0.42, 0.02]);
-    placeValve(saov, slv, [0.12, 0.58, 0.02]);
-    placeValve(stv, srv, [-0.02, 0.28, 0.02]);
-    placeValve(spv, srv, [0.04, 0.46, 0.02]);
-    var sagSeptum = track(new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), meat), hMeshes);
-    sagSeptum.scale.set(0.1, 0.7, 0.28);
-    sagSeptum.position.set(0.2, -0.12, -0.02);
-    sagRoot.add(sagSeptum);
 
     var sa = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 8), nodeMat);
     sa.position.set(-0.62, 0.58, 0.16);
@@ -515,23 +467,12 @@ var Heart3D = (function () {
     addFlow(rv.scaleG, { id: 'pr', kind: 'regurg', mur: 'pr', color: deoxy, n: 7, gain: 0.7, pts: [[0.2, 0.42, 0.1], [0.12, 0.22, 0.08], [0.04, 0.02, 0.06]] });
     addFlow(root, { id: 'vsd', kind: 'shunt', mur: 'vsd', color: oxy, n: 8, gain: 0.8, pts: [[0.28, -0.2, 0.04], [0.08, -0.18, 0.08], [-0.16, -0.16, 0.16]] });
     addFlow(vessels, { id: 'pda', kind: 'shunt', mur: 'pda', color: oxy, n: 8, gain: 0.55, pts: [[0.0, 0.7, 0.06], [0.02, 0.74, 0.14], [0.04, 0.76, 0.2]] });
-    addFlow(sla.scaleG, { id: 'pv', kind: 'venous', color: oxy, n: 12, pts: [[0.12, 0.08, -0.04], [0.0, 0.0, 0.0], [-0.04, -0.1, 0.02]] });
-    addFlow(slv.scaleG, { id: 'mv', kind: 'av', color: oxy, n: 14, pts: [[-0.02, 0.4, 0.02], [0.0, 0.1, 0.0], [0.02, -0.35, 0.0]] });
-    addFlow(slv.scaleG, { id: 'lvOut', kind: 'art', color: oxy, n: 10, pts: [[0.0, -0.15, 0.0], [0.08, 0.25, 0.02], [0.12, 0.55, 0.02]] });
-    addFlow(sra.scaleG, { id: 'svc', kind: 'venous', color: deoxy, n: 10, pts: [[0.0, 0.16, 0.0], [0.02, 0.0, 0.02], [0.0, -0.12, 0.02]] });
-    addFlow(srv.scaleG, { id: 'tv', kind: 'av', color: deoxy, n: 12, pts: [[-0.02, 0.26, 0.02], [0.0, 0.05, 0.02], [0.02, -0.22, 0.02]] });
-    addFlow(srv.scaleG, { id: 'rvOut', kind: 'art', color: deoxy, n: 8, pts: [[0.0, -0.1, 0.02], [0.04, 0.16, 0.02], [0.06, 0.42, 0.02]] });
 
     lv.full.visible = false;
     rv.full.visible = false;
     var extOnly = [epiMesh, raa, laa, fat, lad, rca, lcx, ra.full, la.full];
     var corOnly = [corShell, lv.outer, lv.inner, lv.cap, rv.outer, rv.inner, rv.cap, ra.outer, ra.inner, ra.cap, la.outer, la.inner, la.cap, septum, ias, mv, tv, aov, pv, sa, avn].concat(cutMuscles);
-    var sagOnly = [sagShell, slv.outer, slv.inner, slv.cap, srv.outer, srv.inner, srv.cap, sra.outer, sra.inner, sra.cap, sla.outer, sla.inner, sla.cap, sagSeptum, smv, stv, saov, spv];
-    flows.forEach(function (f) {
-      var sagId = f.mesh.parent === sla.scaleG || f.mesh.parent === slv.scaleG || f.mesh.parent === sra.scaleG || f.mesh.parent === srv.scaleG;
-      if (sagId) sagOnly.push(f.mesh);
-      else corOnly.push(f.mesh);
-    });
+    flows.forEach(function (f) { corOnly.push(f.mesh); });
 
     var wrap = document.getElementById('hwrap');
     var labels = [];
@@ -558,13 +499,6 @@ var Heart3D = (function () {
     anchor(tv, [0, 0, 0.02], 'Tricuspid', '#ffd090', 'cor');
     anchor(aov, [0, 0.02, 0], 'Aortic', '#fff0c0', 'cor');
     anchor(pv, [0, 0.02, 0], 'Pulmonary', '#ffe0a8', 'cor');
-    anchor(sra.rig, [0, 0.02, 0.1], 'RA', '#ffb0c4', 'sag');
-    anchor(sla.rig, [0, 0.02, 0.1], 'LA', '#ffc4d4', 'sag');
-    anchor(srv.rig, [0, -0.04, 0.12], 'RV', '#ff9aaa', 'sag');
-    anchor(slv.rig, [0.02, -0.08, 0.14], 'LV', '#ffd0da', 'sag');
-    anchor(sagSeptum, [0, 0, 0.4], 'Septum', '#ffe0ea', 'sag');
-    anchor(smv, [0, 0, 0.04], 'Mitral', '#ffe6b0', 'sag');
-    anchor(saov, [0, 0, 0.04], 'Aortic', '#fff0c0', 'sag');
 
     var cavity = new THREE.PointLight(0xfff2ea, 0, 5.5, 2);
     cavity.position.set(0.05, 0.0, 0.35);
@@ -573,12 +507,9 @@ var Heart3D = (function () {
     model = {
       root: root, cut: false, plane: 'ext',
       ch: { lv: lv, rv: rv, ra: ra, la: la },
-      sagCh: { lv: slv, rv: srv, ra: sra, la: sla },
-      sagRoot: sagRoot, sagSeptum: sagSeptum,
       vent: vent, epiMesh: epiMesh,
-      extOnly: extOnly, corOnly: corOnly, sagOnly: sagOnly,
+      extOnly: extOnly, corOnly: corOnly,
       valves: { mv: mv, tv: tv, aov: aov, pv: pv },
-      valvesSag: { mv: smv, tv: stv, aov: saov, pv: spv },
       flows: flows, labels: labels,
       vessels: [ao, pa, paR, svc, ivc].concat(pveins),
       cavity: cavity, sa: sa, avn: avn,
@@ -592,17 +523,16 @@ var Heart3D = (function () {
 
   function setPlane(plane) {
     if (!model) return;
-    if (plane !== 'sag' && plane !== 'cor') plane = 'ext';
+    if (plane !== 'cor') plane = 'ext';
     model.plane = plane;
     model.cut = plane !== 'ext';
     model.extOnly.forEach(function (m) { if (m) m.visible = plane === 'ext'; });
     model.corOnly.forEach(function (m) { if (m) m.visible = plane === 'cor'; });
-    model.sagOnly.forEach(function (m) { if (m) m.visible = plane === 'sag'; });
     model.vessels.forEach(function (m) {
       m.material.transparent = false;
       m.material.opacity = 1;
       m.material.depthWrite = true;
-      m.visible = plane !== 'sag';
+      m.visible = true;
     });
     if (model.cavity) model.cavity.intensity = model.cut ? 1.15 : 0;
     var key = document.getElementById('flowKey');
@@ -610,7 +540,7 @@ var Heart3D = (function () {
     if (!model.cut) model.labels.forEach(function (L) { L.el.style.display = 'none'; });
   }
 
-  function setCutaway(on) { setPlane(on ? 'sag' : 'ext'); }
+  function setCutaway(on) { setPlane(on ? 'cor' : 'ext'); }
 
   function placeLabels() {
     if (!model || !model.cut) return;
@@ -637,6 +567,48 @@ var Heart3D = (function () {
       L.el.style.left = x + 'px';
       L.el.style.top = y + 'px';
     });
+  }
+
+  function captureRest(mesh) {
+    var p = mesh.geometry.attributes.position;
+    var rest = new Float32Array(p.count * 3);
+    rest.set(p.array);
+    mesh.userData.rest = rest;
+  }
+
+  function deformShell(mesh, lvC, rvC, a, qA, qV, cpr, t) {
+    if (!mesh || !mesh.userData.rest || !mesh.visible) return;
+    var rest = mesh.userData.rest;
+    var pos = mesh.geometry.attributes.position;
+    var i, x, y, z, left, v, apex, belt, squeeze, twist, c, s, nx, ny, nz;
+    for (i = 0; i < pos.count; i++) {
+      x = rest[i * 3];
+      y = rest[i * 3 + 1];
+      z = rest[i * 3 + 2];
+      left = clamp((x + 0.15) / 1.35, 0, 1);
+      v = left * lvC + (1 - left) * rvC;
+      apex = clamp(1 - (y + 1.28) / 2.05, 0, 1);
+      belt = Math.exp(-Math.pow((y - 0.42) / 0.2, 2));
+      squeeze = 1 - 0.2 * v * (0.45 + 0.55 * apex) - 0.1 * cpr * apex - 0.08 * a * belt;
+      twist = (0.62 * lvC - 0.22 * rvC) * apex;
+      ny = y + 0.2 * v * apex - 0.14 * cpr * apex - 0.08 * a * belt;
+      c = Math.cos(twist);
+      s = Math.sin(twist);
+      nx = (x * c - z * s) * squeeze;
+      nz = (x * s + z * c) * squeeze;
+      if (qV) {
+        nx += 0.045 * qV * Math.sin(t * 37 + i * 0.31) * (0.4 + 0.6 * apex);
+        ny += 0.035 * qV * Math.cos(t * 43 + i * 0.19);
+        nz += 0.03 * qV * Math.sin(t * 29 + i * 0.27);
+      }
+      if (qA) {
+        nx += 0.035 * qA * Math.sin(t * 51 + i * 0.41) * belt;
+        ny += 0.028 * qA * Math.cos(t * 47 + i * 0.23) * belt;
+      }
+      pos.setXYZ(i, nx, ny, nz);
+    }
+    pos.needsUpdate = true;
+    mesh.geometry.computeVertexNormals();
   }
 
   function scaleChamber(ch, sx, sy, sz) {
@@ -692,12 +664,12 @@ var Heart3D = (function () {
     var qvR = qV * (0.7 * Math.sin(t * 44 + 1.8) + 0.3 * Math.sin(t * 58 + 0.3));
     var cpr = mech.cpr || 0;
 
-    var syL = clamp(1 - 0.16 * lvC - 0.07 * qvL - 0.12 * cpr, 0.62, 1.04);
-    var sxL = clamp(1 - 0.09 * lvC - 0.05 * qvL - 0.04 * cpr, 0.7, 1.04);
-    var szL = clamp(1 - 0.08 * lvC - 0.05 * Math.cos(t * 37) * qV, 0.72, 1.04);
-    var syR = clamp(1 - 0.13 * rvC - 0.07 * qvR - 0.16 * cpr, 0.62, 1.04);
-    var sxR = clamp(1 - 0.07 * rvC - 0.05 * qvR, 0.74, 1.04);
-    var szR = clamp(1 - 0.1 * rvC - 0.06 * qvR - 0.06 * cpr, 0.7, 1.04);
+    var syL = clamp(1 - 0.22 * lvC - 0.08 * qvL - 0.12 * cpr, 0.58, 1.04);
+    var sxL = clamp(1 - 0.13 * lvC - 0.06 * qvL - 0.04 * cpr, 0.66, 1.04);
+    var szL = clamp(1 - 0.12 * lvC - 0.06 * Math.cos(t * 37) * qV, 0.68, 1.04);
+    var syR = clamp(1 - 0.18 * rvC - 0.08 * qvR - 0.16 * cpr, 0.58, 1.04);
+    var sxR = clamp(1 - 0.1 * rvC - 0.06 * qvR, 0.7, 1.04);
+    var szR = clamp(1 - 0.14 * rvC - 0.07 * qvR - 0.06 * cpr, 0.66, 1.04);
     scaleChamber(model.ch.lv, sxL, syL, szL);
     scaleChamber(model.ch.rv, sxR, syR, szR);
     var twistL = 0.34 * lvC + 0.12 * qvL;
@@ -719,28 +691,13 @@ var Heart3D = (function () {
     model.vent.scale.set(clamp(vs, 0.7, 1.02), clamp(1 - 0.2 * avg - 0.06 * qV - 0.14 * cpr, 0.62, 1.02), clamp(vs, 0.7, 1.02));
     model.vent.rotation.y = 0.42 * avg + (lvC - rvC) * 0.08;
     model.vent.position.y = 0.11 * avg - 0.08 * cpr;
-    if (model.sagRoot) {
-      model.sagRoot.rotation.y = (lvC - rvC) * 0.06;
-      model.sagRoot.position.y = 0.08 * avg - 0.06 * cpr;
-      scaleChamber(model.sagCh.lv, sxL, syL, szL);
-      scaleChamber(model.sagCh.rv, sxR, syR, szR);
-      model.sagCh.lv.rig.rotation.z = (lvC - rvC) * 0.04;
-      model.sagCh.la.scaleG.scale.set(asx + 0.05 * qaL, asy + 0.04 * qaL, asx);
-      model.sagCh.ra.scaleG.scale.set(asx + 0.05 * qaR, asy + 0.04 * qaR, asx);
-      model.sagSeptum.scale.set(0.1 * (1 + 0.3 * avg), 0.7 * (1 - 0.12 * avg), 0.28);
-    }
+    deformShell(model.epiMesh, lvC, rvC, a, qA, qV, cpr, t);
 
     model.septum.scale.set(0.1 * (1 + 0.28 * avg), 0.52 * (1 - 0.1 * avg), 0.34 * (1 - 0.05 * avg));
     model.septum.rotation.y = (twistL + twistR) * 0.5;
     model.ias.scale.set(0.045 * (1 + 0.15 * a), 0.26 * (1 - 0.12 * a), 0.24 * (1 - 0.08 * a));
 
     poseValves(sxL, syL, szL, sxR, syR, szR);
-    if (model.valvesSag) {
-      var hold = model.valves;
-      model.valves = model.valvesSag;
-      poseValves(sxL, syL, szL, sxR, syR, szR);
-      model.valves = hold;
-    }
 
     var limit = valveLimits(mech.mur);
     var avT = clamp(mech.avOpen == null ? 1 : mech.avOpen, 0, 1);
@@ -756,12 +713,6 @@ var Heart3D = (function () {
     smoothValve(model.valves.tv, tvT, k);
     smoothValve(model.valves.aov, aoT, k);
     smoothValve(model.valves.pv, pvT, k);
-    if (model.valvesSag) {
-      smoothValve(model.valvesSag.mv, mvT, k);
-      smoothValve(model.valvesSag.tv, tvT, k);
-      smoothValve(model.valvesSag.aov, aoT, k);
-      smoothValve(model.valvesSag.pv, pvT, k);
-    }
 
     var leak = 0, shunt = 0;
     if (mech.mur === 'mr' || mech.mur === 'tr') leak = ejT;
@@ -792,8 +743,8 @@ var Heart3D = (function () {
         else tan.normalize();
         flow.dummy.position.copy(flow.tmp);
         flow.dummy.quaternion.setFromUnitVectors(flow.up, tan);
-        var streak = 0.05 + Math.min(0.08, sp * 0.06);
-        flow.dummy.scale.set(0.028, streak, 0.028);
+        var streak = 0.07 + Math.min(0.12, sp * 0.1);
+        flow.dummy.scale.set(0.038, streak, 0.038);
         flow.dummy.updateMatrix();
         flow.mesh.setMatrixAt(i, flow.dummy.matrix);
       }

@@ -638,11 +638,10 @@ html,body{overscroll-behavior:none}
     <div class="hfoot">
       <div class="hfoot-row" role="group" aria-label="Heart view">
         <button type="button" class="ctr-btn view-btn on" id="btnViewExt" aria-pressed="true">External</button>
-        <button type="button" class="ctr-btn view-btn" id="btnViewSag" aria-pressed="false" title="Sagittal long-axis cut — valves in profile">Sagittal</button>
         <button type="button" class="ctr-btn view-btn" id="btnViewCor" aria-pressed="false" title="Coronal cut — anterior wall removed, four chambers en face">Coronal</button>
         <button type="button" class="ctr-btn" id="btnCentre" title="Reset view">&#8853; Recentre</button>
       </div>
-      <div class="hint" id="hHint">Drag to rotate &bull; External, Sagittal or Coronal &bull; lead follows the view</div>
+      <div class="hint" id="hHint">Drag to rotate &bull; External or Coronal &bull; lead follows the view</div>
     </div>
     <div class="phases">
       <div class="ph" id="phSA"><span class="d" style="border-color:#ffaa00"></span>SA</div>
@@ -1219,7 +1218,7 @@ function loadHeartView(){
     var v=JSON.parse(localStorage.getItem(HEART_VIEW_KEY)||'null');
     if(v&&typeof v.rx==='number'){
       var zoom=typeof v.zoom==='number'?v.zoom:(typeof v.camZ==='number'?v.camZ/HEART_HOME.camZ:1);
-      return {rx:v.rx,ry:typeof v.ry==='number'?v.ry:HEART_HOME.ry,camY:typeof v.camY==='number'?v.camY:HEART_HOME.camY,zoom:zoom,cut:!!v.cut,plane:v.plane==='sag'||v.plane==='cor'?v.plane:(v.cut?'sag':'ext')};
+      return {rx:v.rx,ry:typeof v.ry==='number'?v.ry:HEART_HOME.ry,camY:typeof v.camY==='number'?v.camY:HEART_HOME.camY,zoom:zoom,cut:!!v.cut,plane:v.plane==='cor'||v.cut?'cor':'ext'};
     }
   }catch(e){}
   return {rx:HEART_HOME.rx,ry:HEART_HOME.ry,camY:HEART_HOME.camY,zoom:1,cut:false,plane:'ext'};
@@ -1308,7 +1307,7 @@ function initHeart(){
     Heart3D.setCamera(hCam);
     Heart3D.build(hGrp,hMeshes,hN);
     setHeartPlane(hv.plane||'ext');
-    if(hintEl)hintEl.textContent='Drag to rotate · External, Sagittal or Coronal';
+    if(hintEl)hintEl.textContent='Drag to rotate · External or Coronal';
     resizeHeart();
   }catch(err){
     var eb=document.getElementById('errBox');
@@ -1382,11 +1381,11 @@ function initHeart(){
 }
 function buildInterior(){/* Section views are built in js/heart3d.js. */}
 function setHeartPlane(plane){
-  if(plane!=='sag'&&plane!=='cor')plane='ext';
+  if(plane!=='cor')plane='ext';
   heartPlane=plane;
   interiorMode=plane!=='ext';
   if(window.Heart3D&&Heart3D.setPlane)Heart3D.setPlane(plane);
-  [['btnViewExt','ext'],['btnViewSag','sag'],['btnViewCor','cor']].forEach(function(pair){
+  [['btnViewExt','ext'],['btnViewCor','cor']].forEach(function(pair){
     var el=document.getElementById(pair[0]);
     if(!el)return;
     var on=heartPlane===pair[1];
@@ -1394,7 +1393,7 @@ function setHeartPlane(plane){
     el.setAttribute('aria-pressed',on?'true':'false');
   });
 }
-function setHeartCutaway(on){setHeartPlane(on?'sag':'ext');}
+function setHeartCutaway(on){setHeartPlane(on?'cor':'ext');}
 function applyHeartClip(){setHeartPlane(heartPlane);}
 var LEAD_DIRS=[
   {id:'I',plane:'frontal',x:1,y:0,z:0},
@@ -1565,8 +1564,10 @@ function animHeart(eff,ctx){
   if(hN.sa)hN.sa.material.emissiveIntensity=0.35+Math.max(0,saA)*2.4;
   if(hN.gl3)hN.gl3.intensity=Math.max(0,saA)*3.5;
   var aAct=0;
-  if(type==='aflut')aAct=0.5+0.5*Math.sin(simMs*0.001*Math.PI*2*5);
-  else if(type!=='afib'&&type!=='vfib'&&type!=='pea'&&eff.pAmp>0)aAct=atrialWave(pMs,pS,pE);
+  if(type==='aflut')aAct=Math.max(0,Math.sin(simMs*0.001*Math.PI*2*5));
+  else if(type==='svt')aAct=0.22*atrialWave(pMs,Math.max(0,pS-20),pE);
+  else if(type==='vtach'||type==='vfib'||type==='pea'||type==='afib')aAct=0;
+  else if(eff.pAmp>0)aAct=atrialWave(pMs,pS,pE);
   var avA=(type!=='afib'&&type!=='aflut'&&pMs>=pE-20&&pMs<qS)?Math.sin(Math.PI*(pMs-(pE-20))/Math.max(1,qS-(pE-20))):0;
   if(type==='aflut')avA=0.25+0.25*Math.sin(simMs*0.02);
   if(hN.av)hN.av.material.emissiveIntensity=0.15+Math.max(0,avA)*2.2;
@@ -1574,6 +1575,10 @@ function animHeart(eff,ctx){
   var lvAct=ventWave(tMs-lvDelay,qS,qE,tS,tE);
   var rvAct=ventWave(tMs-rvDelay,qS,qE,tS,tE);
   if(ctx.hasQRS===false){lvAct=0;rvAct=0;}
+  if(type==='vtach'){
+    lvAct=Math.min(1,lvAct*1.15+0.08);
+    rvAct=Math.min(1,rvAct*1.1+0.06);
+  }
   var vAct=Math.max(lvAct,rvAct);
   var ejectS=qS+Math.max(28,(qE-qS)*0.5);
   var ejectE=tS+(tE-tS)*0.62;
@@ -1601,7 +1606,7 @@ function animHeart(eff,ctx){
     var cp=(now/600)%1;
     cprSq=cp<0.32?Math.pow(Math.sin((cp/0.32)*Math.PI),1.15):0;
   }
-  var quiverA=(type==='afib')?1:(type==='vfib'?0.45:0);
+  var quiverA=(type==='afib')?1:(type==='vfib'?0.45:(type==='aflut'?0.18:0));
   var quiverV=(type==='vfib')?1:0;
   if(still){quiverA=0;quiverV=0;}
   if(hN.gl1)hN.gl1.intensity=still?0:(0.65*lvAct+0.35*rvAct)*2.3+Math.max(0,aAct)*0.7+cprSq*1.35+quiverV*0.35;
@@ -1626,9 +1631,10 @@ function animHeart(eff,ctx){
   }
   if(type==='vfib'&&!still){em=Math.max(em,0.08);hex=0x180000;}
   hMeshes.forEach(function(m){
+    if(m.isInstancedMesh)return;
     var mats=Array.isArray(m.material)?m.material:[m.material];
     mats.forEach(function(mat){
-      if(!mat||!mat.emissive)return;
+      if(!mat||!mat.emissive||mat.type==='MeshBasicMaterial')return;
       mat.emissiveIntensity=em;
       mat.emissive.setHex(hex);
     });
@@ -3113,7 +3119,6 @@ window.addEventListener('load',function(){
     });
   }
   bindHeartView('btnViewExt','ext');
-  bindHeartView('btnViewSag','sag');
   bindHeartView('btnViewCor','cor');
   requestAnimationFrame(loop);
 });
