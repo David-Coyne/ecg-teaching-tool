@@ -638,10 +638,11 @@ html,body{overscroll-behavior:none}
     <div class="hfoot">
       <div class="hfoot-row" role="group" aria-label="Heart view">
         <button type="button" class="ctr-btn view-btn on" id="btnViewExt" aria-pressed="true">External</button>
-        <button type="button" class="ctr-btn view-btn" id="btnViewCut" aria-pressed="false" title="Open sagittal cutaway — chambers, valves and blood flow">Sagittal</button>
+        <button type="button" class="ctr-btn view-btn" id="btnViewSag" aria-pressed="false" title="Sagittal long-axis cut — valves in profile">Sagittal</button>
+        <button type="button" class="ctr-btn view-btn" id="btnViewCor" aria-pressed="false" title="Coronal cut — anterior wall removed, four chambers en face">Coronal</button>
         <button type="button" class="ctr-btn" id="btnCentre" title="Reset view">&#8853; Recentre</button>
       </div>
-      <div class="hint" id="hHint">Drag to rotate &bull; External or Sagittal &bull; lead follows the view</div>
+      <div class="hint" id="hHint">Drag to rotate &bull; External, Sagittal or Coronal &bull; lead follows the view</div>
     </div>
     <div class="phases">
       <div class="ph" id="phSA"><span class="d" style="border-color:#ffaa00"></span>SA</div>
@@ -1218,15 +1219,15 @@ function loadHeartView(){
     var v=JSON.parse(localStorage.getItem(HEART_VIEW_KEY)||'null');
     if(v&&typeof v.rx==='number'){
       var zoom=typeof v.zoom==='number'?v.zoom:(typeof v.camZ==='number'?v.camZ/HEART_HOME.camZ:1);
-      return {rx:v.rx,ry:typeof v.ry==='number'?v.ry:HEART_HOME.ry,camY:typeof v.camY==='number'?v.camY:HEART_HOME.camY,zoom:zoom,cut:!!v.cut};
+      return {rx:v.rx,ry:typeof v.ry==='number'?v.ry:HEART_HOME.ry,camY:typeof v.camY==='number'?v.camY:HEART_HOME.camY,zoom:zoom,cut:!!v.cut,plane:v.plane==='sag'||v.plane==='cor'?v.plane:(v.cut?'sag':'ext')};
     }
   }catch(e){}
-  return {rx:HEART_HOME.rx,ry:HEART_HOME.ry,camY:HEART_HOME.camY,zoom:1,cut:false};
+  return {rx:HEART_HOME.rx,ry:HEART_HOME.ry,camY:HEART_HOME.camY,zoom:1,cut:false,plane:'ext'};
 }
 function saveHeartView(){
   if(!hCam)return;
   try{
-    localStorage.setItem(HEART_VIEW_KEY,JSON.stringify({rx:hRX,ry:hRY,camY:hCam.position.y,zoom:hZoom,cut:!!interiorMode}));
+    localStorage.setItem(HEART_VIEW_KEY,JSON.stringify({rx:hRX,ry:hRY,camY:hCam.position.y,zoom:hZoom,cut:heartPlane!=='ext',plane:heartPlane}));
   }catch(e){}
 }
 function applyHeartHome(){
@@ -1261,7 +1262,7 @@ function resizeHeart(){
   applyCamZ();
 }
 var LDEFS=[{id:'lb-lv',txt:'LV',col:'#ff6688',pos:[-0.38,-0.55,0.62]},{id:'lb-rv',txt:'RV',col:'#ff5566',pos:[0.82,-0.38,0.36]},{id:'lb-la',txt:'LA',col:'#cc3355',pos:[-0.56,0.62,-0.26]},{id:'lb-ra',txt:'RA',col:'#bb2244',pos:[0.62,0.62,-0.18]},{id:'lb-ao',txt:'Ao',col:'#ff7744',pos:[0.02,1.50,0.04]},{id:'lb-pa',txt:'PA',col:'#5599ff',pos:[0.56,1.08,0.26]}];
-var hGrpInt=null,interiorMode=false;
+var hGrpInt=null,interiorMode=false,heartPlane='ext';
 var ILDEFS=[
   {id:'il-lv',txt:'LV',col:'#ff9999',pos:[-0.22,-0.42,0.30]},
   {id:'il-rv',txt:'RV',col:'#ff7777',pos:[0.60,-0.32,0.30]},
@@ -1306,8 +1307,8 @@ function initHeart(){
   try{
     Heart3D.setCamera(hCam);
     Heart3D.build(hGrp,hMeshes,hN);
-    setHeartCutaway(!!hv.cut);
-    if(hintEl)hintEl.textContent='Drag to rotate · External or Sagittal · lead follows the view';
+    setHeartPlane(hv.plane||'ext');
+    if(hintEl)hintEl.textContent='Drag to rotate · External, Sagittal or Coronal';
     resizeHeart();
   }catch(err){
     var eb=document.getElementById('errBox');
@@ -1379,15 +1380,22 @@ function initHeart(){
   window.addEventListener('resize',resizeHeart);
   if(typeof ResizeObserver==='function')new ResizeObserver(resizeHeart).observe(wrap);
 }
-function buildInterior(){/* Sagittal view is built in js/heart3d.js. */}
-function setHeartCutaway(on){
-  interiorMode=!!on;
-  if(window.Heart3D&&Heart3D.setCutaway)Heart3D.setCutaway(interiorMode);
-  var ext=document.getElementById('btnViewExt'),cut=document.getElementById('btnViewCut');
-  if(ext){ext.classList.toggle('on',!interiorMode);ext.setAttribute('aria-pressed',interiorMode?'false':'true');}
-  if(cut){cut.classList.toggle('on',interiorMode);cut.setAttribute('aria-pressed',interiorMode?'true':'false');}
+function buildInterior(){/* Section views are built in js/heart3d.js. */}
+function setHeartPlane(plane){
+  if(plane!=='sag'&&plane!=='cor')plane='ext';
+  heartPlane=plane;
+  interiorMode=plane!=='ext';
+  if(window.Heart3D&&Heart3D.setPlane)Heart3D.setPlane(plane);
+  [['btnViewExt','ext'],['btnViewSag','sag'],['btnViewCor','cor']].forEach(function(pair){
+    var el=document.getElementById(pair[0]);
+    if(!el)return;
+    var on=heartPlane===pair[1];
+    el.classList.toggle('on',on);
+    el.setAttribute('aria-pressed',on?'true':'false');
+  });
 }
-function applyHeartClip(){setHeartCutaway(interiorMode);}
+function setHeartCutaway(on){setHeartPlane(on?'sag':'ext');}
+function applyHeartClip(){setHeartPlane(heartPlane);}
 var LEAD_DIRS=[
   {id:'I',plane:'frontal',x:1,y:0,z:0},
   {id:'II',plane:'frontal',x:0.5,y:-0.8660254,z:0},
@@ -1482,9 +1490,9 @@ function updateLeadView(){
   if(side.lengthSq()<1e-6)side.set(1,0,0);
   side.normalize();
   var up=new THREE.Vector3().crossVectors(side,leadW).normalize();
-  hAxis.position.copy(hGrp.position).addScaledVector(leadW,1.72).addScaledVector(up,0.42);
+  hAxis.position.copy(hGrp.position).addScaledVector(leadW,1.05).addScaledVector(up,1.15);
   hAxis.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(leadW,up,side));
-  hAxis.scale.copy(hGrp.scale);
+  hAxis.scale.copy(hGrp.scale).multiplyScalar(0.62);
   var tag=document.getElementById('viewLead');
   if(tag){
     tag.textContent=shown.id+' · '+(horiz?'horizontal plane':'frontal plane');
@@ -3095,17 +3103,18 @@ window.addEventListener('load',function(){
     cb.addEventListener('pointerdown',onCentre,true);
     cb.addEventListener('click',onCentre,true);
   }
-  function bindHeartView(id,cut){
+  function bindHeartView(id,plane){
     var b=document.getElementById(id);
     if(!b)return;
     b.addEventListener('click',function(e){
       e.stopPropagation();
-      setHeartCutaway(cut);
+      setHeartPlane(plane);
       saveHeartView();
     });
   }
-  bindHeartView('btnViewExt',false);
-  bindHeartView('btnViewCut',true);
+  bindHeartView('btnViewExt','ext');
+  bindHeartView('btnViewSag','sag');
+  bindHeartView('btnViewCor','cor');
   requestAnimationFrame(loop);
 });
 }());
