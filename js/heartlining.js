@@ -60,8 +60,10 @@
     }
     /* A vessel or fat pad cut across by the section: a short rod through the depth of the slab. */
     function rod(x, y, r, hex, proud) {
-      var geo = new THREE.CylinderGeometry(r, r, ctx.depth + (proud || 0), 18);
-      geo.rotateX(Math.PI / 2); geo.translate(x, y, -ctx.depth / 2 + (proud || 0) / 2);
+      /* Short stubs: only the cut ends show, so nothing pokes out of the wall behind the section. */
+      var len = 0.05 + (proud || 0);
+      var geo = new THREE.CylinderGeometry(r, r, len, 18);
+      geo.rotateX(Math.PI / 2); geo.translate(x, y, (proud || 0) - len / 2);
       return add(new THREE.Mesh(geo, K.tissue(hex, 0.5, 0.3)));
     }
 
