@@ -50,7 +50,7 @@ var Heart3D = (function () {
 
     model = {
       root: root, ext: ext, sec: sec, light: light, labels: labels, plane: 'ext', nodes: nodes,
-      open: { mv: 1, tv: 1, ao: 0, pv: 0, aoGate: 1, pvGate: 1 },
+      open: { mv: 1, tv: 1, ao: 0, pv: 0, aoGate: 1, pvGate: 1, early: 0 },
       tmp: new THREE.Vector3(), tmp2: new THREE.Vector3(), tmp3: new THREE.Vector3(), last: performance.now()
     };
     setPlane('ext');
@@ -127,16 +127,22 @@ var Heart3D = (function () {
     var dt = K.clamp(now - model.last, 0, 50);
     model.last = now;
 
-    /* AV valves follow ventricular filling and are flicked wider by the atrial kick;
-       semilunar valves open only while the ventricles eject. Without a pressure
-       gradient (VF, PEA, asystole) the leaflets drift half open. */
+    /* AV valves follow ventricular filling; semilunar valves open only while the ventricles eject.
+       Without a pressure gradient (VF, PEA, asystole) the leaflets drift half open. */
+    var o = model.open;
     var av = K.clamp(mech.avOpen == null ? 1 : mech.avOpen, 0, 1);
     var ej = K.clamp(mech.eject || 0, 0, 1);
-    av = av * (0.72 + 0.28 * K.clamp((mech.kick || 0) * 1.6 + (mech.fill || 0) * 0.35, 0, 1));
-    if (mech.pea) { av = 0.3; ej = 0.06; }
-    if (mech.vfib) { av = 0.32 + 0.05 * Math.sin((mech.simMs || 0) * 0.021); ej = 0.1; }
+    /* The leaflets fly open with early rapid filling, drift half shut in diastasis and
+       are flicked open again by the atrial kick. */
+    if (av < 0.2) model.shut = true;
+    else if (av > 0.5 && model.shut) { model.shut = false; model.early = 1; }
+    model.early = (model.early || 0) * Math.exp(-dt / 190);
+    o.early = model.early;
+    av = av * (0.52 + 0.48 * Math.max(model.early, K.clamp((mech.kick || 0) * 1.5, 0, 1)));
+    if (mech.pea) { av = 0.3; ej = 0.06; o.early = 0; }
+    if (mech.vfib) { av = 0.32 + 0.05 * Math.sin((mech.simMs || 0) * 0.021); ej = 0.1; o.early = 0; }
     if (mech.cpr) { av = Math.min(av, 1 - mech.cpr); ej = Math.max(ej, mech.cpr * 0.8); }
-    var lim = valveLimits(mech.mur), o = model.open, k = 1 - Math.exp(-dt / 38);
+    var lim = valveLimits(mech.mur), k = 1 - Math.exp(-dt / 38);
     o.mv = K.lerp(o.mv, K.lerp(lim.mv[0], lim.mv[1], av), k);
     o.tv = K.lerp(o.tv, K.lerp(lim.tv[0], lim.tv[1], av), k);
     o.ao = K.lerp(o.ao, K.lerp(lim.ao[0], lim.ao[1], ej), k);

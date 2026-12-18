@@ -226,11 +226,12 @@ var HeartSection = (function () {
   }
 
   function buildVessels(g, H) {
-    /* The aorta rises behind the pulmonary trunk, arches over its bifurcation and descends posteriorly. */
+    /* The aorta rises behind the pulmonary trunk; its arch runs backwards over the pulmonary
+       bifurcation and the descending limb lies behind the heart. */
     function behind(y) { return 0.2 * K.sm(0.76, 1.06, y); }
-    pipe(g, H, [[0.17, 0.66], [0.04, 0.94], [-0.2, 1.2], [-0.1, 1.5], [0.3, 1.62], [0.68, 1.44], [0.84, 1.08, -0.22], [0.86, 0.5, -0.4]], [0.13, 0.17], OXY, behind);
-    [[-0.12, 1.54, -0.22, 1.98, 0.075], [0.2, 1.66, 0.22, 2.02, 0.058], [0.5, 1.6, 0.62, 1.96, 0.065]].forEach(function (b) {
-      pipe(g, H, [[b[0], b[1] - 0.06], [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2], [b[2], b[3]]], b[4], OXY, behind);
+    pipe(g, H, [[0.17, 0.66], [0.04, 0.94], [-0.2, 1.2], [-0.14, 1.5, -0.02], [0.12, 1.62, -0.18], [0.38, 1.48, -0.4], [0.48, 1.08, -0.52], [0.48, 0.4, -0.56]], [0.13, 0.17], OXY, behind);
+    [[-0.16, 1.52, 0, -0.26, 1.98, 0, 0.075], [0.06, 1.62, -0.14, 0.08, 2.02, -0.12, 0.058], [0.28, 1.56, -0.32, 0.38, 1.98, -0.32, 0.065]].forEach(function (b) {
+      pipe(g, H, [[b[0], b[1] - 0.06, b[2]], [(b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2], [b[3], b[4], b[5]]], b[6], OXY, behind);
     });
     pipe(g, H, [[-0.13, 0.66], [-0.02, 0.92], [0.18, 1.1], [0.5, 1.2], [0.86, 1.22], [1.16, 1.3]], [0.11, 0.14], DEOXY);
     /* Right pulmonary artery passes behind the ascending aorta and the SVC. */
@@ -238,9 +239,6 @@ var HeartSection = (function () {
     pipe(g, H, [[-0.635, 0.84], [-0.65, 1.2], [-0.66, 1.62], [-0.65, 1.98]], [0.095, 0.13], DEOXY);
     /* The IVC rises behind the heart and opens into the floor of the right atrium. */
     pipe(g, H, [[-0.78, 0.22, -0.46], [-0.9, -0.3, -0.46], [-0.97, -0.8, -0.46], [-0.98, -1.5, -0.46]], 0.14, DEOXY);
-    var ostium = new THREE.Mesh(new THREE.CircleGeometry(0.085, 24), new THREE.MeshBasicMaterial({ color: K.lin(0x0e1a44) }));
-    ostium.position.set(-0.76, 0.26, -DEPTH + 0.012);
-    g.add(ostium);
     /* Pulmonary veins enter the back of the left atrium, two from each lung. */
     pipe(g, H, [[1.34, 0.68, -0.2], [1.1, 0.6, -0.2], [0.86, 0.52, -0.2]], 0.075, OXY);
     pipe(g, H, [[1.34, 0.3, -0.2], [1.1, 0.34, -0.2], [0.88, 0.36, -0.2]], 0.075, OXY);
@@ -251,7 +249,7 @@ var HeartSection = (function () {
   var BLUE = 0x4f8ff7, RED = 0xff3b4e;
   var FLOWS = [
     { id: 'svc', kind: 'venous', color: BLUE, n: 9, pts: [[-0.65, 1.94, -0.06], [-0.655, 1.3, -0.06], [-0.64, 0.8, -0.1], [-0.62, 0.42, -0.12]] },
-    { id: 'ivc', kind: 'venous', color: BLUE, n: 7, pts: [[-0.98, -1.45, -0.46], [-0.95, -0.7, -0.46], [-0.82, 0.05, -0.4], [-0.74, 0.3, -0.2], [-0.66, 0.4, -0.12]] },
+    { id: 'ivc', kind: 'venous', color: BLUE, n: 7, pts: [[-0.98, -1.45, -0.46], [-0.95, -0.7, -0.46], [-0.82, 0.05, -0.42], [-0.74, 0.3, -0.24], [-0.66, 0.42, -0.12]] },
     { id: 'tv', kind: 'av', color: BLUE, n: 9, pts: [[-0.62, 0.42, -0.12], [-0.6, 0.1, -0.12], [-0.52, -0.3, -0.12], [-0.34, -0.72, -0.12]] },
     { id: 'rvOut', kind: 'art', color: BLUE, n: 8, pts: [[-0.34, -0.72, -0.12], [-0.2, -0.3, -0.12], [-0.14, 0.2, -0.1], [-0.13, 0.6, -0.08]] },
     { id: 'pa', kind: 'art', color: BLUE, n: 9, pts: [[-0.13, 0.6, -0.06], [-0.02, 0.92, -0.05], [0.18, 1.1, -0.05], [0.5, 1.2, -0.05], [1.08, 1.29, -0.05]] },
@@ -259,13 +257,13 @@ var HeartSection = (function () {
     { id: 'pv2', kind: 'venous', color: RED, n: 7, pts: [[1.3, 0.3, -0.2], [0.95, 0.35, -0.2], [0.7, 0.4, -0.14]] },
     { id: 'mv', kind: 'av', color: RED, n: 9, pts: [[0.66, 0.42, -0.12], [0.64, 0.1, -0.12], [0.66, -0.35, -0.12], [0.62, -0.82, -0.12]] },
     { id: 'lvOut', kind: 'art', color: RED, n: 8, pts: [[0.62, -0.82, -0.12], [0.4, -0.4, -0.12], [0.22, 0.1, -0.12], [0.17, 0.6, -0.1]] },
-    { id: 'ao', kind: 'art', color: RED, n: 12, pts: [[0.17, 0.6, -0.1], [0.04, 0.94, -0.22], [-0.2, 1.2, -0.26], [-0.1, 1.5, -0.26], [0.3, 1.62, -0.26], [0.68, 1.44, -0.26], [0.84, 1.08, -0.45], [0.86, 0.55, -0.6]] },
+    { id: 'ao', kind: 'art', color: RED, n: 12, pts: [[0.17, 0.6, -0.1], [0.04, 0.94, -0.22], [-0.2, 1.2, -0.26], [-0.14, 1.5, -0.28], [0.12, 1.62, -0.42], [0.38, 1.48, -0.62], [0.48, 1.08, -0.72], [0.48, 0.5, -0.76]] },
     { id: 'mr', kind: 'regurg', mur: 'mr', color: RED, n: 6, pts: [[0.62, -0.1, -0.12], [0.62, 0.14, -0.12], [0.66, 0.34, -0.12], [0.7, 0.54, -0.12]] },
     { id: 'tr', kind: 'regurg', mur: 'tr', color: BLUE, n: 6, pts: [[-0.58, -0.1, -0.12], [-0.6, 0.14, -0.12], [-0.64, 0.36, -0.12], [-0.66, 0.58, -0.12]] },
     { id: 'ar', kind: 'regurg', mur: 'ar', color: RED, n: 6, pts: [[0.17, 0.62, -0.12], [0.18, 0.36, -0.12], [0.26, 0.0, -0.12], [0.42, -0.4, -0.12]] },
     { id: 'pr', kind: 'regurg', mur: 'pr', color: BLUE, n: 6, pts: [[-0.13, 0.62, -0.1], [-0.14, 0.36, -0.12], [-0.16, 0.0, -0.12], [-0.24, -0.4, -0.12]] },
     { id: 'vsd', kind: 'shunt', mur: 'vsd', color: RED, n: 5, pts: [[0.36, -0.3, -0.12], [0.2, -0.3, -0.12], [0.04, -0.32, -0.12], [-0.14, -0.38, -0.12]] },
-    { id: 'pda', kind: 'shunt', mur: 'pda', color: RED, n: 5, pts: [[0.72, 1.4, -0.2], [0.72, 1.3, -0.12], [0.74, 1.24, -0.06], [0.95, 1.26, -0.05]] }
+    { id: 'pda', kind: 'shunt', mur: 'pda', color: RED, n: 5, pts: [[0.4, 1.4, -0.56], [0.42, 1.3, -0.3], [0.5, 1.22, -0.08], [0.9, 1.23, -0.05]] }
   ];
 
   function buildFlows(g) {
@@ -274,8 +272,10 @@ var HeartSection = (function () {
 
   function speedOf(f, m, open) {
     var hr = K.clamp((m.bpm || 70) / 70, 0.35, 2.3), s = 0;
-    if (f.kind === 'venous') s = 0.28 * (0.3 + 0.7 * m.fill);
-    else if (f.kind === 'av') s = 0.62 * open[f.id] * (0.45 + 1.1 * (m.kick || 0));
+    /* Veins fill the atria while the base descends in systole and again in early diastole;
+       the ventricles fill fast at first, slow in diastasis, then take the atrial kick. */
+    if (f.kind === 'venous') s = 0.3 * Math.max(0.12, 0.3 + 0.5 * Math.max(m.lv || 0, m.rv || 0) + 0.5 * (open.early || 0) - 0.3 * (m.kick || 0));
+    else if (f.kind === 'av') s = 0.7 * open[f.id] * (0.22 + 0.95 * (open.early || 0) + 1.1 * (m.kick || 0));
     else if (f.kind === 'art') s = 1.05 * (m.eject || 0) * (f.id === 'ao' || f.id === 'lvOut' ? open.aoGate : open.pvGate);
     else if (f.kind === 'regurg') s = 0.7 * (f.mur === 'mr' || f.mur === 'tr' ? m.eject || 0 : 1 - (m.eject || 0));
     else if (f.kind === 'shunt') s = 0.48 * (f.mur === 'vsd' ? m.eject || 0 : 0.65 + 0.35 * (m.eject || 0));
@@ -315,7 +315,9 @@ var HeartSection = (function () {
     root.add(g);
     var warped = [];
 
-    var wall = shapeOf(chaikin(OUT_L.concat(LEFT, [MID[0]], RIGHT, OUT_R), 2));
+    var outline = chaikin(OUT_L.concat(LEFT, [MID[0]], RIGHT, OUT_R), 2);
+    if (HeartSection.trabeculate) outline = HeartSection.trabeculate(outline);
+    var wall = shapeOf(outline);
     var slabGeo = new THREE.ExtrudeGeometry([wall, shapeOf(chaikin(CRISTA, 2))], { depth: DEPTH, bevelEnabled: false });
     slabGeo.translate(0, 0, -DEPTH);
     slabGeo.computeVertexNormals();
@@ -332,6 +334,7 @@ var HeartSection = (function () {
       m.position.z = -DEPTH + 0.006;
       g.add(keepRest(m));
       warped.push(m);
+      return m;
     }
     /* Posterior wall, so the heart is closed when it is turned round. */
     var behind = OUT_L.concat([[0.3, 0.76], [-0.24, 0.76], [-0.5, 0.92]], OUT_R);
@@ -340,10 +343,10 @@ var HeartSection = (function () {
     cover.position.z = -DEPTH - 0.004;
     g.add(keepRest(cover));
     warped.push(cover);
-    plate(OUT_L.concat(MID.slice(0, -1)), 0x7a1220);
-    plate(MID.slice().reverse().concat(OUT_R), 0x1f3476);
+    var plates = [plate(OUT_L.concat(MID.slice(0, -1)), 0x7a1220), plate(MID.slice().reverse().concat(OUT_R), 0x1f3476)];
 
     S = { group: g, slab: slab, warped: warped, leaflets: [], paps: [], chords: null, flows: [] };
+    if (HeartSection.lining) HeartSection.lining(g, S, { depth: DEPTH, plates: plates, keep: keepRest });
     buildValves(g, H);
     buildVessels(g, H);
     buildFlows(g, H);
@@ -356,7 +359,7 @@ var HeartSection = (function () {
     /* [name, x, y, colour, short name for narrow panes] */
     labels: [
       ['RA', -0.63, 0.45, '#cfe0ff'], ['LA', 0.65, 0.42, '#ffd2d8'], ['RV', -0.45, -0.4, '#cfe0ff'], ['LV', 0.64, -0.5, '#ffd2d8'],
-      ['Septum', 0.19, -0.5, '#ffe6ea', 'IVS'], ['Aorta', -0.12, 1.52, '#ffb0b0', 'Ao'], ['Pulmonary trunk', 0.52, 1.2, '#b4d0ff', 'PA'],
+      ['Septum', 0.19, -0.5, '#ffe6ea', 'IVS'], ['Aorta', -0.18, 1.5, '#ffb0b0', 'Ao'], ['Pulmonary trunk', 0.52, 1.2, '#b4d0ff', 'PA'],
       ['SVC', -0.66, 1.6, '#b4d0ff'], ['IVC', -0.97, -1.1, '#b4d0ff'],
       ['Mitral', 1.0, 0.13, '#ffe6b0', 'MV'], ['Tricuspid', -0.98, 0.13, '#ffe6b0', 'TV']
     ]
