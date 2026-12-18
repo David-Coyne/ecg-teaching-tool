@@ -333,6 +333,13 @@ var HeartSection = (function () {
       g.add(keepRest(m));
       warped.push(m);
     }
+    /* Posterior wall, so the heart is closed when it is turned round. */
+    var behind = OUT_L.concat([[0.3, 0.76], [-0.24, 0.76], [-0.5, 0.92]], OUT_R);
+    var cover = H.track(new THREE.Mesh(new THREE.ShapeGeometry(shapeOf(chaikin(behind, 2))), K.tissue(0x7a1c22, 0.55, 0.25)));
+    cover.material.side = THREE.BackSide;
+    cover.position.z = -DEPTH - 0.004;
+    g.add(keepRest(cover));
+    warped.push(cover);
     plate(OUT_L.concat(MID.slice(0, -1)), 0x7a1220);
     plate(MID.slice().reverse().concat(OUT_R), 0x1f3476);
 

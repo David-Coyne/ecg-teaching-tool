@@ -51,7 +51,7 @@ var Heart3D = (function () {
     model = {
       root: root, ext: ext, sec: sec, light: light, labels: labels, plane: 'ext', nodes: nodes,
       open: { mv: 1, tv: 1, ao: 0, pv: 0, aoGate: 1, pvGate: 1 },
-      tmp: new THREE.Vector3(), last: performance.now()
+      tmp: new THREE.Vector3(), tmp2: new THREE.Vector3(), tmp3: new THREE.Vector3(), last: performance.now()
     };
     setPlane('ext');
     fit();
@@ -91,6 +91,9 @@ var Heart3D = (function () {
     if (!wrap || !cv || !viewCam) return;
     var wr = wrap.getBoundingClientRect(), cr = cv.getBoundingClientRect();
     var w = cr.width || 1, h = cr.height || 1, tiny = w < 230 || h < 230, brief = w < 440;
+    /* Labels name what is on the cut face, so drop them once it is turned away. */
+    var facing = model.sec.getWorldDirection(model.tmp).dot(model.tmp2.copy(viewCam.position).sub(model.root.getWorldPosition(model.tmp3)).normalize());
+    if (facing < 0.25) tiny = true;
     model.labels.forEach(function (L) {
       var p = model.tmp.setFromMatrixPosition(L.o.matrixWorld).project(viewCam);
       var x = (p.x * 0.5 + 0.5) * w + (cr.left - wr.left);
