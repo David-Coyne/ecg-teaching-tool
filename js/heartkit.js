@@ -88,7 +88,11 @@ var HeartKit = (function () {
   Flow.prototype.point = function (u, target) {
     return this.curve.getPoint(clamp(u, 0, 1), target);
   };
-  Flow.prototype.advance = function (speed, dtMs, jitter, t) {
+  /* Streaks fade out where blood is not moving, unless it is pooling (arrest). */
+  Flow.prototype.advance = function (speed, dtMs, jitter, t, pool) {
+    var want = pool ? 0.85 : clamp(speed / 0.1, 0, 1);
+    this.show = lerp(this.show == null ? want : this.show, want, 1 - Math.exp(-dtMs / 70));
+    var w = 0.026 * this.show;
     for (var i = 0; i < this.n; i++) {
       this.u[i] += speed * (dtMs / 1000);
       if (this.u[i] > 1) this.u[i] -= 1;
@@ -102,7 +106,7 @@ var HeartKit = (function () {
       if (tan.lengthSq() < 1e-8) tan.set(0, 1, 0); else tan.normalize();
       this.dummy.position.copy(this.tmp);
       this.dummy.quaternion.setFromUnitVectors(this.up, tan);
-      this.dummy.scale.set(0.026, 0.05 + Math.min(0.09, speed * 0.08), 0.026);
+      this.dummy.scale.set(w, (0.05 + Math.min(0.09, speed * 0.08)) * this.show, w);
       this.dummy.updateMatrix();
       this.mesh.setMatrixAt(i, this.dummy.matrix);
     }

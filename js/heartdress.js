@@ -20,7 +20,8 @@ HeartExt.dress = function (g, H, E) {
       }
     }
     geo.computeVertexNormals();
-    var m = H.track(new THREE.Mesh(geo, mat));
+    var m = new THREE.Mesh(geo, mat);
+    if (mat === auricle) H.track(m); /* only myocardium takes the activation glow */
     g.add(m);
     E.soft.push(m);
     return m;

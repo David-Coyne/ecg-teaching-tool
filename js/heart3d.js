@@ -141,9 +141,9 @@ var Heart3D = (function () {
     o.aoGate = mech.mur === 'as' ? 0.4 : mech.mur === 'hocm' ? 0.75 : 1;
     o.pvGate = mech.mur === 'ps' ? 0.4 : 1;
 
-    /* The activation glow sits inside the heart; keep it a tint, not a floodlight. */
-    if (model.nodes.gl1) model.nodes.gl1.intensity *= 0.22;
-    if (model.nodes.gl2) model.nodes.gl2.intensity *= 0.22;
+    /* The scene's activation lights would stain the great vessels red; the tissue's own glow is enough. */
+    if (model.nodes.gl1) model.nodes.gl1.intensity = 0;
+    if (model.nodes.gl2) model.nodes.gl2.intensity = 0;
 
     if (model.plane === 'cor') {
       HeartSection.update(mech, o, dt);

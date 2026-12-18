@@ -220,7 +220,7 @@ var HeartSection = (function () {
       nor.setXYZ(i, v.x, v.y, v.z);
       if (back) p.setZ(i, p.getZ(i) - back(p.getY(i)));
     }
-    g.add(H.track(new THREE.Mesh(geo, K.tissue(hex, 0.44, 0.45))));
+    g.add(new THREE.Mesh(geo, K.tissue(hex, 0.5, 0.3)));
     var lumen = new THREE.MeshStandardMaterial({ color: K.lin(hex).multiplyScalar(0.42), roughness: 0.4, side: THREE.BackSide });
     g.add(new THREE.Mesh(geo, lumen));
   }
@@ -306,7 +306,7 @@ var HeartSection = (function () {
     S.flows.forEach(function (f) {
       var on = !f.mur || f.mur === m.mur;
       f.mesh.visible = on;
-      if (on) f.advance(speedOf(f, m, open), dt, jitter, W.t);
+      if (on) f.advance(speedOf(f, m, open), dt, jitter, W.t, (m.stall || 0) > 0.5);
     });
   }
 
