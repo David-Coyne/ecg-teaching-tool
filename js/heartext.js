@@ -61,7 +61,7 @@ var HeartExt = (function () {
     var dent = 1 - 0.055 * av - 0.04 * iv;
     Q.x = cx + hw * ex * dent; Q.y = y; Q.z = depth * prof * pw(s, 0.94) * dent;
     Q.rel = rel;
-    Q.fat = Math.max(av, 0.85 * iv, s > 0 ? 0.3 * K.sm(0.4, 0.6, y) * Math.exp(-Math.pow((x + 0.05) / 0.32, 2)) : 0);
+    Q.fat = Math.max(av, 0.85 * iv, s > 0 ? 0.22 * K.sm(0.4, 0.6, y) * Math.exp(-Math.pow((x + 0.05) / 0.32, 2)) : 0);
     return Q;
   }
   /* Angle on the anterior (or posterior) surface that lies at a given x. */
@@ -72,13 +72,15 @@ var HeartExt = (function () {
   }
 
   function buildBody(g, H) {
-    var rows = 96, cols = 120, pos = [], col = [], idx = [], i, j;
-    var myo = K.lin(0x7e2024), atr = K.lin(0x853233), fat = K.lin(0xd8b877), c = new THREE.Color();
+    var rows = 96, cols = 120, pos = [], col = [], uv = [], idx = [], i, j;
+    var myo = K.lin(0x842226), atr = K.lin(0x74282c), fat = K.lin(0xd8b877), c = new THREE.Color();
     for (j = 0; j < rows; j++) {
       var y = K.lerp(Y0, Y1, 0.5 - 0.5 * Math.cos(Math.PI * j / (rows - 1)));
-      for (i = 0; i < cols; i++) {
+      /* The last column repeats the first so the texture can wrap. */
+      for (i = 0; i <= cols; i++) {
         surf(y, i / cols * Math.PI * 2);
         pos.push(Q.x, Q.y, Q.z);
+        uv.push(i / cols * 2, (y - Y0) / (Y1 - Y0));
         /* Muscle with a faint oblique fibre grain; mottled fat in the grooves and around the arterial roots. */
         var grain = 0.92 + 0.05 * Math.sin((Q.x * 0.8 + Q.y) * 22) + 0.05 * Math.sin(Q.x * 9 + Q.z * 7) * Math.cos(Q.y * 11);
         c.copy(myo).lerp(atr, K.sm(-0.02, 0.08, Q.rel)).multiplyScalar(grain);
@@ -89,24 +91,45 @@ var HeartExt = (function () {
     }
     for (j = 0; j < rows - 1; j++) {
       for (i = 0; i < cols; i++) {
-        var a = j * cols + i, b = j * cols + (i + 1) % cols, d = a + cols, e = b + cols;
+        var a = j * (cols + 1) + i, b = a + 1, d = a + cols + 1, e = d + 1;
         idx.push(a, d, b, b, d, e);
       }
     }
     var geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     geo.setIndex(idx);
-    geo.computeVertexNormals();
-    var mat = K.tissue(0xffffff, 0.52, 0.25);
+    var mat = K.tissue(0xffffff, 0.5, 0.3);
     mat.vertexColors = true;
+    if (typeof HeartTex === 'object') {
+      var tex = HeartTex.epicardium();
+      mat.map = tex.tint;
+      mat.bumpMap = tex.bump;
+      mat.bumpScale = 0.014;
+    }
     var mesh = H.track(new THREE.Mesh(geo, mat));
+    mesh.userData.seam = [rows, cols];
+    shade(mesh);
     g.add(mesh);
     return mesh;
   }
 
+  /* Recompute normals and make them agree along the wrap seam. */
+  function shade(mesh) {
+    var geo = mesh.geometry, n = geo.attributes.normal, rows = mesh.userData.seam[0], cols = mesh.userData.seam[1];
+    geo.computeVertexNormals();
+    n = geo.attributes.normal;
+    for (var j = 0; j < rows; j++) {
+      var a = j * (cols + 1), b = a + cols;
+      var x = n.getX(a) + n.getX(b), y = n.getY(a) + n.getY(b), z = n.getZ(a) + n.getZ(b), l = Math.sqrt(x * x + y * y + z * z) || 1;
+      n.setXYZ(a, x / l, y / l, z / l);
+      n.setXYZ(b, x / l, y / l, z / l);
+    }
+  }
+
   function build(g, H) {
-    E = { group: g, soft: [], body: buildBody(g, H) };
+    E = { group: g, soft: [], body: buildBody(g, H), press: 0, last: performance.now() };
     E.soft.push(E.body);
     if (HeartExt.dress) HeartExt.dress(g, H, E);
     E.soft.forEach(function (m) { m.userData.rest = new Float32Array(m.geometry.attributes.position.array); });
@@ -116,8 +139,20 @@ var HeartExt = (function () {
   /* Same wall-motion field as the section, plus antero-posterior shortening and systolic twist. */
   function deform(mesh, zV, zA, tw, qv, qa, t) {
     var rest = mesh.userData.rest, pos = mesh.geometry.attributes.position, P = HeartSection.P;
+    var axis = mesh.userData.axis, hold = mesh.userData.hold, swell = axis ? mesh.userData.pulse * E.press : 0;
     for (var i = 0; i < pos.count; i++) {
       var x = rest[i * 3], y = rest[i * 3 + 1], z = rest[i * 3 + 2];
+      if (axis) {
+        /* Arteries distend with each ejection; beyond the pericardium they are held by the mediastinum. */
+        var h = hold ? hold[i] : 1, k = swell * (0.4 + 0.6 * h);
+        var px = x + (x - axis[i * 3]) * k, py = y + (y - axis[i * 3 + 1]) * k, pz = z + (z - axis[i * 3 + 2]) * k;
+        if (h < 1) {
+          HeartSection.warp(x, y);
+          pos.setXYZ(i, px + (P.x - x) * h, py + (P.y - y) * h, pz);
+          continue;
+        }
+        x = px; y = py; z = pz;
+      }
       HeartSection.warp(x, y);
       var wv = K.sm(0.3, -0.15, y), wa = K.sm(0.12, 0.4, y) * (1 - K.sm(0.78, 1.0, y));
       var apical = K.sm(0.1, -1.25, y);
@@ -135,8 +170,12 @@ var HeartExt = (function () {
     HeartSection.setField(m);
     var lv = m.lv || 0, rv = m.rv || 0, v = 0.6 * lv + 0.4 * rv, t = (m.simMs || 0) * 0.001;
     var zV = 0.15 * v + 0.12 * (m.cpr || 0), zA = 0.14 * (m.a || 0) - 0.04 * v, tw = 0.2 * lv - 0.05 * rv;
+    /* Arterial pressure: rises with ejection, then runs off through diastole. */
+    var now = performance.now(), dt = K.clamp(now - E.last, 0, 50);
+    E.last = now;
+    E.press = Math.max((m.eject || 0) * (1 - (m.stall || 0)), E.press * Math.exp(-dt / 240));
     for (var i = 0; i < E.soft.length; i++) deform(E.soft[i], zV, zA, tw, m.quiverV || 0, m.quiverA || 0, t);
-    E.body.geometry.computeVertexNormals();
+    shade(E.body);
   }
 
   return { build: build, update: update, surf: surf, phiAt: phiAt, grooveY: grooveY, ladX: ladX, pdaX: pdaX, lut: function (y) { return [lut(CX, y), lut(HW, y)]; } };

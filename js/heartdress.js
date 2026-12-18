@@ -5,22 +5,28 @@ HeartExt.dress = function (g, H, E) {
   var aortic = K.tissue(0x94262a, 0.5, 0.25), venous = K.tissue(0x2a438c, 0.5, 0.25), pulmV = K.tissue(0x9a3438, 0.5, 0.25);
   var auricle = K.tissue(0x8a3536, 0.5, 0.3), artery = K.tissue(0xb02a2e, 0.35, 0.55), vein = K.tissue(0x2f4288, 0.4, 0.45);
   var cord = K.tissue(0xe0cfb0, 0.6, 0.2);
-  [aortic, venous, pulmV].forEach(function (m) { m.side = THREE.DoubleSide; });
+  var pulmA = venous.clone();
+  [aortic, venous, pulmA, pulmV].forEach(function (m) { m.side = THREE.DoubleSide; });
 
   /* Tube whose radius follows rf(t), t = 0 at the first point. */
-  function shaped(pts, segs, radial, rf, mat, flat) {
+  /* hold(t) = how firmly that part of the vessel follows the heart (1) or stays put (0). */
+  function shaped(pts, segs, radial, rf, mat, flat, hold) {
     var curve = new THREE.CatmullRomCurve3(pts.map(K.v3));
     var geo = new THREE.TubeGeometry(curve, segs, 1, radial, false), p = geo.attributes.position, c = new THREE.Vector3();
+    var pulses = mat === aortic || mat === pulmA, axis = pulses ? new Float32Array(p.count * 3) : null, held = hold ? new Float32Array(p.count) : null;
     for (var i = 0; i <= segs; i++) {
       curve.getPointAt(i / segs, c);
       var r = rf(i / segs);
       for (var j = 0; j <= radial; j++) {
         var k = i * (radial + 1) + j;
         p.setXYZ(k, c.x + (p.getX(k) - c.x) * r, c.y + (p.getY(k) - c.y) * r, c.z + (p.getZ(k) - c.z) * r * (flat || 1));
+        if (axis) { axis[k * 3] = c.x; axis[k * 3 + 1] = c.y; axis[k * 3 + 2] = c.z; }
+        if (held) held[k] = hold(i / segs);
       }
     }
     geo.computeVertexNormals();
     var m = new THREE.Mesh(geo, mat);
+    if (axis) { m.userData.axis = axis; m.userData.pulse = mat === aortic ? 0.07 : 0.085; m.userData.hold = held; }
     if (mat === auricle) H.track(m); /* only myocardium takes the activation glow */
     g.add(m);
     E.soft.push(m);
@@ -28,18 +34,23 @@ HeartExt.dress = function (g, H, E) {
   }
   function taper(a, b) { return function (t) { return K.lerp(a, b, t); }; }
 
-  /* Aorta: sinuses of Valsalva, ascending limb behind the pulmonary trunk, arch and descending limb. */
-  shaped([[-0.06, 0.44, 0.04], [-0.24, 0.86, 0.08], [-0.34, 1.24, 0.05], [-0.16, 1.58, -0.06], [0.26, 1.72, -0.2], [0.68, 1.52, -0.36], [0.84, 1.04, -0.52], [0.84, 0.2, -0.6], [0.82, -0.7, -0.62]], 80, 24,
-    function (t) { return 0.2 + 0.04 * Math.exp(-Math.pow((t - 0.07) / 0.05, 2)) - 0.05 * K.sm(0.3, 0.6, t); }, aortic);
-  [[-0.14, 1.6, -0.06, -0.26, 2.0, -0.05, 0.085], [0.22, 1.72, -0.19, 0.24, 2.04, -0.17, 0.064], [0.54, 1.62, -0.3, 0.66, 1.98, -0.3, 0.072]].forEach(function (b) {
-    shaped([[b[0], b[1], b[2]], [(b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2], [b[3], b[4], b[5]]], 10, 12, taper(b[6] * 1.25, b[6]), aortic);
+  /* Aorta: sinuses of Valsalva, ascending limb behind the pulmonary trunk, then the arch, which runs
+     backwards as much as leftwards so that the descending limb lies behind the heart. */
+  shaped([[-0.06, 0.44, 0.04], [-0.24, 0.86, 0.08], [-0.34, 1.24, 0.05], [-0.22, 1.56, -0.08], [0.08, 1.68, -0.3], [0.36, 1.52, -0.52], [0.46, 1.1, -0.68], [0.46, 0.2, -0.76], [0.44, -0.7, -0.78]], 80, 24,
+    function (t) { return 0.2 + 0.04 * Math.exp(-Math.pow((t - 0.07) / 0.05, 2)) - 0.05 * K.sm(0.3, 0.6, t); }, aortic, 1,
+    function (t) { return 1 - K.sm(0.12, 0.34, t); });
+  function fixed() { return 0; }
+  [[-0.2, 1.56, -0.08, -0.3, 2.0, -0.06, 0.085], [0.04, 1.68, -0.26, 0.06, 2.04, -0.22, 0.064], [0.26, 1.6, -0.44, 0.38, 2.0, -0.44, 0.072]].forEach(function (b) {
+    shaped([[b[0], b[1], b[2]], [(b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2], [b[3], b[4], b[5]]], 10, 12, taper(b[6] * 1.25, b[6]), aortic, 1, fixed);
   });
   /* Pulmonary trunk leaves the conus anteriorly and divides beneath the arch. */
   shaped([[-0.14, 0.1, 0.12], [-0.08, 0.44, 0.24], [0.0, 0.72, 0.28], [0.12, 0.96, 0.21], [0.28, 1.14, 0.07], [0.36, 1.2, -0.02]], 32, 22,
-    function (t) { return 0.18 + 0.02 * Math.exp(-Math.pow((t - 0.45) / 0.1, 2)) - 0.04 * K.sm(0.45, 1, t); }, venous);
-  shaped([[0.26, 1.15, 0.03], [0.6, 1.22, -0.1], [0.9, 1.26, -0.18], [1.2, 1.32, -0.22]], 20, 16, taper(0.135, 0.095), venous);
-  shaped([[0.36, 1.17, 0.0], [0.0, 1.12, -0.32], [-0.6, 1.1, -0.44], [-1.14, 1.16, -0.42]], 26, 16, taper(0.13, 0.095), venous);
-  shaped([[0.42, 1.28, -0.04], [0.48, 1.4, -0.16], [0.54, 1.5, -0.27]], 8, 8, taper(0.024, 0.024), cord);
+    function (t) { return 0.18 + 0.02 * Math.exp(-Math.pow((t - 0.45) / 0.1, 2)) - 0.04 * K.sm(0.45, 1, t); }, pulmA, 1,
+    function (t) { return 1 - K.sm(0.45, 0.9, t); });
+  shaped([[0.26, 1.15, 0.03], [0.6, 1.22, -0.1], [0.9, 1.26, -0.18], [1.2, 1.32, -0.22]], 20, 16, taper(0.135, 0.095), pulmA, 1, fixed);
+  shaped([[0.36, 1.17, 0.0], [0.0, 1.12, -0.32], [-0.6, 1.1, -0.44], [-1.14, 1.16, -0.42]], 26, 16, taper(0.13, 0.095), pulmA, 1, fixed);
+  /* Ligamentum arteriosum, from the pulmonary bifurcation to the underside of the arch. */
+  shaped([[0.4, 1.27, -0.06], [0.39, 1.32, -0.28], [0.37, 1.38, -0.46]], 8, 8, taper(0.024, 0.024), cord);
   /* Venae cavae and the four pulmonary veins. */
   shaped([[-0.7, 0.5, -0.12], [-0.72, 1.0, -0.1], [-0.72, 1.5, -0.08], [-0.7, 2.0, -0.08]], 24, 20, taper(0.16, 0.14), venous);
   shaped([[-0.76, 0.1, -0.38], [-0.9, -0.5, -0.44], [-0.97, -1.0, -0.46], [-0.98, -1.5, -0.46]], 20, 16, taper(0.16, 0.15), venous);
