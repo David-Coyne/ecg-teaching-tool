@@ -63,14 +63,14 @@ var Heart3D = (function () {
   function fit() {
     if (!model || !viewCam) return;
     var visH = 2 * Math.tan(viewCam.fov * Math.PI / 360) * fitDist, k = visH / 4.77;
-    var s = Math.min(visH * viewCam.aspect * 0.92 / BOX.w, 3.2 * k / BOX.h);
+    var s = Math.min(visH * viewCam.aspect * 0.92 / BOX.w, 3.05 * k / BOX.h);
     var key = s.toFixed(3) + k.toFixed(3);
     if (model.fitKey === key) return;
     model.fitKey = key;
     model.k = k;
     model.root.scale.setScalar(s);
-    model.root.position.set(-BOX.cx * s, -0.14 * k - BOX.cy * s, 0);
-    model.top = model.root.position.y + BOX.top * s + 0.3 * k;
+    model.root.position.set(-BOX.cx * s, -0.2 * k - BOX.cy * s, 0);
+    model.top = model.root.position.y + BOX.top * s + 0.26 * k;
   }
 
   function setPlane(plane) {
