@@ -27,8 +27,8 @@ var Heart3D = (function () {
       sec.add(m);
       return m;
     }
-    nodes.sa = node(-0.775, 0.8, 0xffe14a);
-    nodes.av = node(-0.005, 0.2, 0x7fe9ff);
+    nodes.sa = node(-0.775, 0.8, 0xffaa00);
+    nodes.av = node(-0.005, 0.2, 0x44aaff);
 
     var light = new THREE.PointLight(0xfff0e8, 0, 6, 2);
     light.position.set(0.1, 0, 1.3);
@@ -67,6 +67,7 @@ var Heart3D = (function () {
     var key = s.toFixed(3) + k.toFixed(3);
     if (model.fitKey === key) return;
     model.fitKey = key;
+    model.k = k;
     model.root.scale.setScalar(s);
     model.root.position.set(-BOX.cx * s, -0.14 * k - BOX.cy * s, 0);
     model.top = model.root.position.y + BOX.top * s + 0.3 * k;
@@ -162,6 +163,7 @@ var Heart3D = (function () {
     isCutaway: function () { return !!model && model.plane === 'cor'; },
     setCamera: function (cam) { viewCam = cam; },
     setFitDistance: function (z) { fitDist = z; },
-    top: function () { return model && model.top ? model.top : 1.5; }
+    top: function () { return model && model.top ? model.top : 1.5; },
+    viewScale: function () { return model && model.k ? model.k : 1; }
   };
 })();

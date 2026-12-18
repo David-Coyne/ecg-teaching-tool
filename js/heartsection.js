@@ -298,6 +298,7 @@ var HeartSection = (function () {
   function update(m, open, dt) {
     if (!S) return;
     setField(m);
+    if (S.cond) S.cond(m, dt);
     for (var i = 0; i < S.warped.length; i++) applyWarp(S.warped[i]);
     S.slab.geometry.computeVertexNormals();
     poseValves(open);
@@ -339,6 +340,7 @@ var HeartSection = (function () {
     buildValves(g, H);
     buildVessels(g, H);
     buildFlows(g, H);
+    if (HeartSection.conduction) S.cond = HeartSection.conduction(g, S);
     return S;
   }
 

@@ -887,6 +887,7 @@ html,body{overscroll-behavior:none}
 <script src="js/clinical.js"></script>
 <script src="js/heartkit.js"></script>
 <script src="js/heartsection.js"></script>
+<script src="js/heartcond.js"></script>
 <script src="js/heartext.js"></script>
 <script src="js/heartdress.js"></script>
 <script src="js/heart3d.js"></script>
@@ -1494,9 +1495,10 @@ function updateLeadView(){
   if(side.lengthSq()<1e-6)side.set(1,0,0);
   side.normalize();
   var up=new THREE.Vector3().crossVectors(side,leadW).normalize();
-  hAxis.position.copy(hGrp.position).addScaledVector(leadW,1.05).addScaledVector(up,Heart3D.top());
+  var vk=Heart3D.viewScale();
+  hAxis.position.copy(hGrp.position).addScaledVector(leadW,1.05*vk).addScaledVector(up,Heart3D.top());
   hAxis.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(leadW,up,side));
-  hAxis.scale.copy(hGrp.scale).multiplyScalar(0.62);
+  hAxis.scale.copy(hGrp.scale).multiplyScalar(0.62*vk);
   var tag=document.getElementById('viewLead');
   if(tag){
     tag.textContent=shown.id+' · '+(horiz?'horizontal plane':'frontal plane');
@@ -1651,7 +1653,9 @@ function animHeart(eff,ctx){
       quiverA:quiverA,quiverV:quiverV,cpr:cprSq,
       stall:(type==='vfib')?0.94:(type==='pea'||still)?0.98:0,
       pea:type==='pea'||still,vfib:type==='vfib'&&!still,
-      mur:S.murmur,bpm:eff.bpm,simMs:simMs,type:type
+      mur:S.murmur,bpm:eff.bpm,simMs:simMs,type:type,
+      cond:{prog:(ctx.hasQRS===false||still||type==='vfib'||tMs<qS-12||tMs>qE+25)?-1:(tMs-(qS-12))/(qE-qS+37),
+        lb:type==='lbbb',rb:type==='rbbb',retro:type==='vtach'||type==='chb',chaos:type==='vfib'&&!still,show:S.showCond}
     });
   }
   updateLeadView();

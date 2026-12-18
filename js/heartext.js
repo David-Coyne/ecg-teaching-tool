@@ -24,7 +24,7 @@ var HeartExt = (function () {
       lo = tab(XMIN, y); hi = tab(XMAX, y);
       CX.push((lo + hi) / 2);
       /* Blunt apex below, domed roof of the atria above. */
-      HW.push((hi - lo) / 2 * Math.sqrt(Math.max(0, 1 - Math.pow(K.clamp((y - 0.55) / 0.325, 0, 1), 2))));
+      HW.push((hi - lo) / 2 * Math.sqrt(Math.max(0, 1 - Math.pow(K.clamp((y - 0.3) / 0.575, 0, 1), 2.6))));
     }
     for (p = 0; p < 6; p++) {
       for (i = 1; i < N - 1; i++) { CX[i] = (CX[i - 1] + 2 * CX[i] + CX[i + 1]) / 4; HW[i] = (HW[i - 1] + 2 * HW[i] + HW[i + 1]) / 4; }
@@ -37,7 +37,7 @@ var HeartExt = (function () {
   function pw(v, e) { return (v < 0 ? -1 : 1) * Math.pow(Math.abs(v), e); }
 
   /* Atrioventricular groove (tilted, lower on the right) and the two interventricular grooves. */
-  function grooveY(x) { return 0.14 + 0.16 * x; }
+  function grooveY(x) { return 0.13 + 0.2 * x + 0.02 * Math.sin(6.5 * x + 1.2); }
   function ladX(y) { return 0.24 + (0.2 - y) * 0.27; }
   function pdaX(y) { return 0.0 + (0.1 - y) * 0.36; }
 
@@ -46,7 +46,7 @@ var HeartExt = (function () {
     var cx = lut(CX, y), hw = Math.max(0.004, lut(HW, y)), c = Math.cos(phi), s = Math.sin(phi);
     var ex = pw(c, 0.94), x = cx + hw * ex, rel = y - grooveY(x);
     var u = (y + 0.2) / (y > -0.2 ? 1.07 : 1.12);
-    var prof = Math.pow(Math.max(0, 1 - Math.pow(Math.abs(u), 2.6)), 0.45);
+    var prof = y > -0.2 ? Math.sqrt(Math.max(0, 1 - Math.pow(u, 2.2))) : Math.pow(Math.max(0, 1 - Math.pow(-u, 2.6)), 0.45);
     var above = K.sm(-0.02, 0.5, rel), depth, iv;
     if (s >= 0) {
       /* The atria lie behind; only the conus of the right ventricle carries on up to the pulmonary root. */
@@ -57,11 +57,11 @@ var HeartExt = (function () {
       depth = K.lerp(0.5, 0.56, above);
       iv = Math.exp(-Math.pow((x - pdaX(y)) / 0.045, 2)) * (1 - K.sm(-0.05, 0.05, rel));
     }
-    var av = Math.exp(-Math.pow(rel / 0.05, 2));
+    var av = Math.exp(-Math.pow(rel / (0.045 + 0.014 * Math.sin(x * 11 + s * 3)), 2));
     var dent = 1 - 0.055 * av - 0.04 * iv;
     Q.x = cx + hw * ex * dent; Q.y = y; Q.z = depth * prof * pw(s, 0.94) * dent;
     Q.rel = rel;
-    Q.fat = Math.max(av, 0.85 * iv, s > 0 ? 0.4 * K.sm(0.4, 0.6, y) * Math.exp(-Math.pow((x + 0.05) / 0.42, 2)) : 0);
+    Q.fat = Math.max(av, 0.85 * iv, s > 0 ? 0.3 * K.sm(0.4, 0.6, y) * Math.exp(-Math.pow((x + 0.05) / 0.32, 2)) : 0);
     return Q;
   }
   /* Angle on the anterior (or posterior) surface that lies at a given x. */
