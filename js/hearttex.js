@@ -28,40 +28,6 @@ var HeartTex = (function () {
   }
   function grey(v, a) { v = Math.round(v); return 'rgba(' + v + ',' + v + ',' + v + ',' + a + ')'; }
 
-  /* Epicardium: u runs round the heart, v from apex to base. Superficial fibres spiral obliquely
-     down to the apex, where the converging grid winds them into the vortex. */
-  function epicardium() {
-    var N = 512, R = rng(7), bump = canvas(N, '#808080'), tint = canvas(N, '#ffffff'), i, k;
-    function stroke(g, x, y, len, slope, wob, style, width) {
-      g.strokeStyle = style; g.lineWidth = width;
-      for (k = -1; k <= 1; k++) {
-        g.beginPath();
-        for (var s = 0; s <= 8; s++) {
-          var t = s / 8, px = x + k * N + slope * len * t + wob * Math.sin(t * 6 + x), py = y + len * t;
-          if (s) g.lineTo(px, py); else g.moveTo(px, py);
-        }
-        g.stroke();
-      }
-    }
-    for (i = 0; i < 60; i++) {
-      var r = 20 + R() * 60, x = R() * N, y = R() * N, v = R() < 0.5 ? 96 : 160;
-      for (k = -1; k <= 1; k++) {
-        var gr = bump.g.createRadialGradient(x + k * N, y, 0, x + k * N, y, r);
-        gr.addColorStop(0, grey(v, 0.22)); gr.addColorStop(1, grey(v, 0));
-        bump.g.fillStyle = gr;
-        bump.g.fillRect(x + k * N - r, y - r, 2 * r, 2 * r);
-      }
-    }
-    for (i = 0; i < 2600; i++) {
-      var light = R() < 0.5;
-      stroke(bump.g, R() * N, R() * N - 40, 30 + R() * 70, 0.32 + R() * 0.12, 1.5, grey(light ? 190 : 70, 0.16 + R() * 0.14), 0.8 + R() * 1.4);
-    }
-    for (i = 0; i < 900; i++) {
-      stroke(tint.g, R() * N, R() * N - 40, 40 + R() * 90, 0.32 + R() * 0.12, 2, R() < 0.6 ? 'rgba(150,60,60,' + (0.05 + R() * 0.08) + ')' : 'rgba(255,225,215,' + (0.05 + R() * 0.07) + ')', 1 + R() * 2.5);
-    }
-    return { bump: texture(bump.c), tint: texture(tint.c, true) };
-  }
-
   /* Ventricular lining: a meshwork of muscular ridges, coarser in the right ventricle and towards the apex.
      box = [x0, y0, x1, y1] of the section in model units; zones = [{ poly, coarse }] in the same units. */
   function trabeculae(box, zones) {
@@ -95,5 +61,21 @@ var HeartTex = (function () {
     return texture(bump.c);
   }
 
-  return { epicardium: epicardium, trabeculae: trabeculae };
+  /* Cut myocardium: pale fibrous grain running across the wall, drawn once and mapped by position. */
+  function cutFace() {
+    var N = 512, R = rng(3), tint = canvas(N, '#f2e4e0'), bump = canvas(N, '#808080'), i;
+    for (i = 0; i < 1400; i++) {
+      var x = R() * N, y = R() * N, len = 18 + R() * 50, ang = -0.7 + (R() - 0.5) * 0.5;
+      var dark = R() < 0.55;
+      tint.g.strokeStyle = dark ? 'rgba(120,40,46,' + (0.08 + R() * 0.12) + ')' : 'rgba(255,236,230,' + (0.1 + R() * 0.12) + ')';
+      tint.g.lineWidth = 1 + R() * 2.2;
+      tint.g.beginPath(); tint.g.moveTo(x, y); tint.g.lineTo(x + Math.cos(ang) * len, y + Math.sin(ang) * len); tint.g.stroke();
+      bump.g.strokeStyle = grey(dark ? 70 : 190, 0.25);
+      bump.g.lineWidth = 1 + R() * 1.6;
+      bump.g.beginPath(); bump.g.moveTo(x, y); bump.g.lineTo(x + Math.cos(ang) * len, y + Math.sin(ang) * len); bump.g.stroke();
+    }
+    return { tint: texture(tint.c, true), bump: texture(bump.c) };
+  }
+
+  return { trabeculae: trabeculae, cutFace: cutFace, rng: rng, canvas: canvas, texture: texture, grey: grey };
 })();

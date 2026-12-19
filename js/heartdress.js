@@ -35,34 +35,67 @@ HeartExt.dress = function (g, H, E) {
   }
   function taper(a, b) { return function (t) { return K.lerp(a, b, t); }; }
 
+  /* A cut vessel end: a ring of wall around a dark lumen, so the tube does not read as a hollow pipe. */
+  function mouth(pts, atEnd, r, wall, lumen) {
+    var curve = new THREE.CatmullRomCurve3(pts.map(K.v3));
+    var t = atEnd ? 1 : 0, p = curve.getPoint(t), tan = curve.getTangent(t);
+    if (!atEnd) tan.negate();
+    var q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), tan);
+    var ring = new THREE.Mesh(new THREE.RingGeometry(r * 0.62, r * 1.02, 22), wall);
+    var hole = new THREE.Mesh(new THREE.CircleGeometry(r * 0.64, 22), new THREE.MeshBasicMaterial({ color: K.lin(lumen), side: THREE.DoubleSide }));
+    /* Bake the placement into the vertices: the beat deforms raw positions, not mesh transforms. */
+    [ring, hole].forEach(function (m, i) {
+      m.geometry.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(q));
+      m.geometry.translate(p.x + tan.x * (i ? -0.004 : 0.001), p.y + tan.y * (i ? -0.004 : 0.001), p.z + tan.z * (i ? -0.004 : 0.001));
+      m.castShadow = true;
+      g.add(m);
+      E.soft.push(m);
+    });
+  }
+
   /* Aorta: sinuses of Valsalva, ascending limb behind the pulmonary trunk, then the arch, which runs
      backwards as much as leftwards so that the descending limb lies behind the heart. */
-  shaped([[-0.06, 0.44, 0.04], [-0.24, 0.86, 0.08], [-0.34, 1.24, 0.05], [-0.22, 1.56, -0.08], [0.08, 1.68, -0.3], [0.36, 1.52, -0.52], [0.46, 1.1, -0.68], [0.46, 0.2, -0.76], [0.44, -0.7, -0.78]], 80, 24,
+  var AO = [[-0.06, 0.44, 0.04], [-0.24, 0.86, 0.08], [-0.34, 1.24, 0.05], [-0.22, 1.56, -0.08], [0.08, 1.68, -0.3], [0.36, 1.52, -0.52], [0.46, 1.1, -0.68], [0.46, 0.2, -0.76], [0.44, -0.7, -0.78]];
+  shaped(AO, 80, 24,
     function (t) { return 0.2 + 0.04 * Math.exp(-Math.pow((t - 0.07) / 0.05, 2)) - 0.05 * K.sm(0.3, 0.6, t); }, aortic, 1,
     function (t) { return 1 - K.sm(0.12, 0.34, t); });
   function fixed() { return 0; }
   [[-0.2, 1.56, -0.08, -0.3, 2.0, -0.06, 0.085], [0.04, 1.68, -0.26, 0.06, 2.04, -0.22, 0.064], [0.26, 1.6, -0.44, 0.38, 2.0, -0.44, 0.072]].forEach(function (b) {
-    shaped([[b[0], b[1], b[2]], [(b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2], [b[3], b[4], b[5]]], 10, 12, taper(b[6] * 1.25, b[6]), aortic, 1, fixed);
+    var pts = [[b[0], b[1], b[2]], [(b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2], [b[3], b[4], b[5]]];
+    shaped(pts, 10, 12, taper(b[6] * 1.25, b[6]), aortic, 1, fixed);
   });
   /* Pulmonary trunk leaves the conus anteriorly and divides beneath the arch. */
   shaped([[-0.14, 0.1, 0.12], [-0.08, 0.44, 0.24], [0.0, 0.72, 0.28], [0.12, 0.96, 0.21], [0.28, 1.14, 0.07], [0.36, 1.2, -0.02]], 32, 22,
     function (t) { return 0.18 + 0.02 * Math.exp(-Math.pow((t - 0.45) / 0.1, 2)) - 0.04 * K.sm(0.45, 1, t); }, pulmA, 1,
     function (t) { return 1 - K.sm(0.45, 0.9, t); });
-  shaped([[0.26, 1.15, 0.03], [0.6, 1.22, -0.1], [0.9, 1.26, -0.18], [1.2, 1.32, -0.22]], 20, 16, taper(0.135, 0.095), pulmA, 1, fixed);
-  shaped([[0.36, 1.17, 0.0], [0.0, 1.12, -0.32], [-0.6, 1.1, -0.44], [-1.14, 1.16, -0.42]], 26, 16, taper(0.13, 0.095), pulmA, 1, fixed);
+  var LPA = [[0.26, 1.15, 0.03], [0.6, 1.22, -0.1], [0.9, 1.26, -0.18], [1.2, 1.32, -0.22]];
+  var RPA = [[0.36, 1.17, 0.0], [0.0, 1.12, -0.32], [-0.6, 1.1, -0.44], [-1.14, 1.16, -0.42]];
+  shaped(LPA, 20, 16, taper(0.135, 0.095), pulmA, 1, fixed);
+  shaped(RPA, 26, 16, taper(0.13, 0.095), pulmA, 1, fixed);
   /* Ligamentum arteriosum, from the pulmonary bifurcation to the underside of the arch. */
   shaped([[0.4, 1.27, -0.06], [0.39, 1.32, -0.28], [0.37, 1.38, -0.46]], 8, 8, taper(0.024, 0.024), cord);
   /* Venae cavae and the four pulmonary veins. */
-  shaped([[-0.7, 0.5, -0.12], [-0.72, 1.0, -0.1], [-0.72, 1.5, -0.08], [-0.7, 2.0, -0.08]], 24, 20, taper(0.16, 0.14), venous);
-  shaped([[-0.76, 0.1, -0.38], [-0.9, -0.5, -0.44], [-0.97, -1.0, -0.46], [-0.98, -1.5, -0.46]], 20, 16, taper(0.16, 0.15), venous);
-  E.soft.pop(); /* the IVC is tethered to the diaphragm and does not move with the ventricles */
+  var SVC = [[-0.7, 0.5, -0.12], [-0.72, 1.0, -0.1], [-0.72, 1.5, -0.08], [-0.7, 2.0, -0.08]];
+  var IVC = [[-0.76, 0.1, -0.38], [-0.9, -0.5, -0.44], [-0.97, -1.0, -0.46], [-0.98, -1.5, -0.46]];
+  shaped(SVC, 24, 20, taper(0.16, 0.14), venous);
+  mouth(SVC, true, 0.14, venous, 0x0c1430);
+  shaped(IVC, 20, 16, taper(0.16, 0.15), venous);
+  mouth(IVC, true, 0.15, venous, 0x0c1430);
+  E.soft.pop(); E.soft.pop(); E.soft.pop(); /* the IVC and its cut end stay with the diaphragm */
   [[0.74, 0.58, -0.34, 1.34, 0.7, -0.42], [0.74, 0.34, -0.38, 1.34, 0.3, -0.44], [-0.3, 0.62, -0.48, -1.12, 0.84, -0.48], [-0.3, 0.42, -0.5, -1.12, 0.5, -0.48]].forEach(function (v) {
-    shaped([[v[0], v[1], v[2]], [(v[0] + v[3]) / 2, (v[1] + v[4]) / 2 - 0.02, (v[2] + v[5]) / 2 - 0.03], [v[3], v[4], v[5]]], 12, 14, taper(0.1, 0.08), pulmV);
+    var pts = [[v[0], v[1], v[2]], [(v[0] + v[3]) / 2, (v[1] + v[4]) / 2 - 0.02, (v[2] + v[5]) / 2 - 0.03], [v[3], v[4], v[5]]];
+    shaped(pts, 12, 14, taper(0.1, 0.08), pulmV);
+    mouth(pts, true, 0.08, pulmV, 0x3a0c10);
   });
 
   /* Auricles: crenellated pouches that wrap forwards around the arterial roots. */
   function lobe(pts, r) {
-    return shaped(pts, 26, 16, function (t) { return r * (1 - 0.62 * Math.pow(t, 1.8)) * (1 + 0.07 * Math.sin(t * 30) * K.sm(0.25, 0.5, t)); }, auricle, 0.62);
+    var m = shaped(pts, 32, 18, function (t) {
+      /* Crenellations deepen toward the tip, which closes rather than ending as an open ring. */
+      return r * (1 - 0.94 * Math.pow(t, 1.45)) * (1 + 0.16 * Math.sin(t * 46) * K.sm(0.18, 0.42, t) + 0.06 * Math.sin(t * 17));
+    }, auricle, 0.58);
+    m.userData.pouch = true;
+    return m;
   }
   lobe([[-0.9, 0.28, 0.0], [-0.82, 0.44, 0.17], [-0.68, 0.53, 0.27], [-0.52, 0.55, 0.34], [-0.42, 0.52, 0.37]], 0.18);
   lobe([[0.92, 0.4, -0.08], [0.84, 0.5, 0.1], [0.7, 0.53, 0.22], [0.56, 0.5, 0.3], [0.47, 0.45, 0.33]], 0.16);
@@ -92,19 +125,30 @@ HeartExt.dress = function (g, H, E) {
   function run(pts, r0, r1, mat) { return shaped(pts, pts.length * 5, 8, taper(r0, r1), mat); }
 
   /* Left coronary: anterior descending with diagonals, circumflex with an obtuse marginal. */
-  run(path(14, function (t, i) { var y = K.lerp(0.25, -1.2, t); return at(y, X.phiAt(X.ladX(y) + 0.014 * Math.sin(i * 1.9), y)); }), 0.026, 0.011, artery);
-  run(face(X.ladX(-0.02), -0.02, 0.86, -0.5, false, 0.04), 0.015, 0.007, artery);
-  run(face(X.ladX(-0.42), -0.42, 0.84, -0.92, false, 0.03), 0.013, 0.006, artery);
-  run(face(X.ladX(-0.2), -0.2, 0.0, -0.62, false, -0.03), 0.012, 0.006, artery);
-  run(path(12, function (t) { return onGroove(K.lerp(0.34 * PI, -0.42 * PI, t)); }), 0.024, 0.012, artery);
-  run(path(8, function (t) { return at(K.lerp(0.28, -0.75, t), K.lerp(0.04, 0.1, t) * PI); }), 0.015, 0.007, artery);
-  /* Right coronary: round the right border in the AV groove to the crux, with marginal and posterior descending branches. */
-  run(path(16, function (t) { return onGroove(K.lerp(0.6 * PI, 1.5 * PI, t)); }), 0.025, 0.014, artery);
-  run(face(-0.84, -0.02, -0.2, -1.0, false, -0.05), 0.014, 0.007, artery);
-  run(face(-0.5, 0.05, -0.36, -0.5, false, 0.02), 0.011, 0.006, artery);
-  run(path(12, function (t) { var y = K.lerp(0.1, -1.12, t); return at(y, X.phiAt(X.pdaX(y), y, true)); }), 0.02, 0.01, artery);
-  /* Cardiac veins: great cardiac vein beside the LAD, coronary sinus and middle cardiac vein behind. */
-  run(path(12, function (t, i) { var y = K.lerp(0.2, -1.05, t); return at(y, X.phiAt(X.ladX(y) + 0.055 + 0.01 * Math.sin(i * 2.3), y)); }), 0.019, 0.009, vein);
-  run(path(10, function (t) { var p = onGroove(K.lerp(-0.12 * PI, -0.7 * PI, t)); p[1] += 0.035; return p; }), 0.036, 0.03, vein);
-  run(path(10, function (t) { var y = K.lerp(0.06, -1.0, t); return at(y, X.phiAt(X.pdaX(y) - 0.055, y, true)); }), 0.018, 0.009, vein);
+  run(path(16, function (t, i) { var y = K.lerp(0.25, -1.22, t); return at(y, X.phiAt(X.ladX(y) + 0.014 * Math.sin(i * 1.9), y)); }), 0.026, 0.01, artery);
+  run(face(X.ladX(-0.02), -0.02, 0.88, -0.48, false, 0.04), 0.015, 0.006, artery);
+  run(face(X.ladX(-0.28), -0.28, 0.7, -0.7, false, 0.03), 0.012, 0.005, artery);
+  run(face(X.ladX(-0.5), -0.5, 0.82, -0.98, false, 0.03), 0.012, 0.005, artery);
+  run(face(X.ladX(-0.18), -0.18, 0.02, -0.58, false, -0.03), 0.011, 0.005, artery);
+  run(face(X.ladX(-0.62), -0.62, 0.08, -0.95, false, -0.02), 0.01, 0.005, artery);
+  /* Septal perforators dive into the anterior septum beside the LAD. */
+  run(face(X.ladX(-0.22), -0.22, X.ladX(-0.34) - 0.08, -0.4, false, 0), 0.007, 0.004, artery);
+  run(face(X.ladX(-0.55), -0.55, X.ladX(-0.68) - 0.07, -0.74, false, 0), 0.006, 0.003, artery);
+  run(path(14, function (t) { return onGroove(K.lerp(0.34 * PI, -0.55 * PI, t)); }), 0.024, 0.011, artery);
+  run(path(9, function (t) { return at(K.lerp(0.26, -0.78, t), K.lerp(0.02, 0.12, t) * PI); }), 0.015, 0.006, artery);
+  run(path(8, function (t) { return at(K.lerp(0.18, -0.7, t), K.lerp(-0.18, -0.28, t) * PI); }), 0.012, 0.005, artery);
+  /* Right coronary: conus branch, then round the right border to the crux, with acute marginal and posterior descending branches. */
+  run(path(7, function (t) { return at(K.lerp(0.22, 0.02, t), K.lerp(0.72, 0.62, t) * PI); }), 0.01, 0.005, artery);
+  run(path(18, function (t) { return onGroove(K.lerp(0.58 * PI, 1.52 * PI, t)); }), 0.025, 0.013, artery);
+  run(face(-0.84, -0.02, -0.18, -1.02, false, -0.05), 0.014, 0.006, artery);
+  run(face(-0.5, 0.05, -0.34, -0.52, false, 0.02), 0.011, 0.005, artery);
+  run(face(-0.7, -0.15, -0.42, -0.78, false, -0.03), 0.01, 0.005, artery);
+  run(path(12, function (t) { var y = K.lerp(0.1, -1.14, t); return at(y, X.phiAt(X.pdaX(y), y, true)); }), 0.02, 0.009, artery);
+  run(path(8, function (t) { var y = K.lerp(0.02, -0.55, t); return at(y, X.phiAt(X.pdaX(y) + 0.16, y, true)); }), 0.011, 0.005, artery);
+  /* Cardiac veins follow the arteries: great cardiac vein, coronary sinus, middle and small cardiac veins, posterior vein of the left ventricle. */
+  run(path(14, function (t, i) { var y = K.lerp(0.2, -1.08, t); return at(y, X.phiAt(X.ladX(y) + 0.055 + 0.01 * Math.sin(i * 2.3), y)); }), 0.02, 0.008, vein);
+  run(path(12, function (t) { var p = onGroove(K.lerp(-0.08 * PI, -0.85 * PI, t)); p[1] += 0.035; return p; }), 0.038, 0.028, vein);
+  run(path(10, function (t) { var y = K.lerp(0.06, -1.02, t); return at(y, X.phiAt(X.pdaX(y) - 0.055, y, true)); }), 0.018, 0.008, vein);
+  run(path(10, function (t) { var p = onGroove(K.lerp(1.15 * PI, 1.48 * PI, t)); p[1] -= 0.03; return p; }), 0.014, 0.008, vein);
+  run(path(8, function (t) { return at(K.lerp(0.16, -0.62, t), K.lerp(-0.32, -0.4, t) * PI); }), 0.012, 0.006, vein);
 };
