@@ -28,6 +28,7 @@ HeartExt.dress = function (g, H, E) {
     var m = new THREE.Mesh(geo, mat);
     if (axis) { m.userData.axis = axis; m.userData.pulse = mat === aortic ? 0.07 : 0.085; m.userData.hold = held; }
     if (mat === auricle) H.track(m); /* only myocardium takes the activation glow */
+    m.castShadow = m.receiveShadow = true;
     g.add(m);
     E.soft.push(m);
     return m;

@@ -110,6 +110,7 @@ var HeartExt = (function () {
     }
     var mesh = H.track(new THREE.Mesh(geo, mat));
     mesh.userData.seam = [rows, cols];
+    mesh.castShadow = mesh.receiveShadow = true;
     shade(mesh);
     g.add(mesh);
     return mesh;

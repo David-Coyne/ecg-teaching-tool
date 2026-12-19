@@ -914,6 +914,7 @@ html,body{overscroll-behavior:none}
 <div id="ecgLoupe" aria-hidden="true"><canvas id="ecgLoupeCv" width="176" height="176"></canvas></div>
 <script src="js/clinical.js"></script>
 <script src="js/heartkit.js"></script>
+<script src="js/heartlight.js"></script>
 <script src="js/hearttex.js"></script>
 <script src="js/heartsection.js"></script>
 <script src="js/heartcond.js"></script>
@@ -1360,13 +1361,7 @@ function initHeart(){
   hRen.outputEncoding=THREE.sRGBEncoding;
   hRen.localClippingEnabled=true;
   hClip=new THREE.Plane(new THREE.Vector3(0,-1,0),0.08);
-  hSc.add(new THREE.AmbientLight(0xfff4f2,0.32));
-  var kl=new THREE.DirectionalLight(0xfff0e0,0.9);kl.position.set(1.4,2.2,2.4);kl.castShadow=true;kl.shadow.mapSize.set(1024,1024);hSc.add(kl);
-  var fill=new THREE.DirectionalLight(0xc9d4ee,0.4);fill.position.set(-2.2,0.4,1.2);hSc.add(fill);
-  var rim=new THREE.DirectionalLight(0xff3030,0.22);rim.position.set(0,-1.6,-2);hSc.add(rim);
-  var gl1=new THREE.PointLight(0xff2200,0,4.5);gl1.position.set(0,0,0.2);hSc.add(gl1);hN.gl1=gl1;
-  var gl2=new THREE.PointLight(0xff6600,0,3.0);gl2.position.set(0.3,-0.2,0.1);hSc.add(gl2);hN.gl2=gl2;
-  var front=new THREE.DirectionalLight(0xfff6ee,0.38);front.position.set(0.2,0.4,3.4);hSc.add(front);
+  HeartLight.setup(hSc,hRen,hN);
   hGrp=new THREE.Group();hSc.add(hGrp);
   buildLeadPlane();
   var hintEl=document.getElementById('hHint');

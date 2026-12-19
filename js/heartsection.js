@@ -139,6 +139,7 @@ var HeartSection = (function () {
       }
       geo.computeVertexNormals();
       var m = H.track(new THREE.Mesh(geo, leafMat));
+      m.castShadow = m.receiveShadow = true;
       m.position.z = ZMID;
       m.userData = { d: d, tipX: 0, tipY: 0 };
       g.add(m);
@@ -147,6 +148,7 @@ var HeartSection = (function () {
     var papGeo = new THREE.CylinderGeometry(0.022, 0.055, 1, 10, 1);
     PAPS.forEach(function (d) {
       var m = H.track(new THREE.Mesh(papGeo, papMat));
+      m.castShadow = m.receiveShadow = true;
       m.userData = { d: d, tipX: 0, tipY: 0 };
       g.add(m);
       S.paps.push(m);
@@ -220,7 +222,9 @@ var HeartSection = (function () {
       nor.setXYZ(i, v.x, v.y, v.z);
       if (back) p.setZ(i, p.getZ(i) - back(p.getY(i)));
     }
-    g.add(new THREE.Mesh(geo, K.tissue(hex, 0.5, 0.3)));
+    var wallMesh = new THREE.Mesh(geo, K.tissue(hex, 0.5, 0.3));
+    wallMesh.castShadow = wallMesh.receiveShadow = true;
+    g.add(wallMesh);
     var lumen = new THREE.MeshStandardMaterial({ color: K.lin(hex).multiplyScalar(0.42), roughness: 0.4, side: THREE.BackSide });
     g.add(new THREE.Mesh(geo, lumen));
   }
@@ -325,6 +329,7 @@ var HeartSection = (function () {
     var slabMat = K.tissue(0xffffff, 0.62, 0.12);
     slabMat.vertexColors = true;
     var slab = keepRest(H.track(new THREE.Mesh(slabGeo, slabMat)));
+    slab.castShadow = slab.receiveShadow = true;
     g.add(slab);
     warped.push(slab);
 
@@ -332,6 +337,7 @@ var HeartSection = (function () {
     function plate(pts, hex) {
       var m = new THREE.Mesh(new THREE.ShapeGeometry(shapeOf(chaikin(pts, 1))), new THREE.MeshStandardMaterial({ color: K.lin(hex), roughness: 0.35, metalness: 0 }));
       m.position.z = -DEPTH + 0.006;
+      m.receiveShadow = true;
       g.add(keepRest(m));
       warped.push(m);
       return m;
