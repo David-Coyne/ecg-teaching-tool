@@ -98,6 +98,9 @@ var HeartKit = (function () {
       if (this.u[i] > 1) this.u[i] -= 1;
       this.point(this.u[i], this.tmp);
       this.point(Math.min(1, this.u[i] + 0.03), this.tmp2);
+      /* A little spread across the stream, so flowing blood reads as a current rather than a dotted line. */
+      this.tmp.x += Math.sin(i * 2.4) * 0.016 * this.show;
+      this.tmp.z += Math.cos(i * 1.7) * 0.012 * this.show;
       if (jitter) {
         this.tmp.x += Math.sin(t * 23 + i) * jitter;
         this.tmp.y += Math.cos(t * 19 + i * 0.7) * jitter;
@@ -106,7 +109,7 @@ var HeartKit = (function () {
       if (tan.lengthSq() < 1e-8) tan.set(0, 1, 0); else tan.normalize();
       this.dummy.position.copy(this.tmp);
       this.dummy.quaternion.setFromUnitVectors(this.up, tan);
-      this.dummy.scale.set(w, (0.05 + Math.min(0.09, speed * 0.08)) * this.show, w);
+      this.dummy.scale.set(w * 1.15, (0.06 + Math.min(0.12, speed * 0.1)) * this.show, w * 1.15);
       this.dummy.updateMatrix();
       this.mesh.setMatrixAt(i, this.dummy.matrix);
     }
