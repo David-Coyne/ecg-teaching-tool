@@ -1523,21 +1523,49 @@ function pickViewLead(v){
 function leadLocalDir(L){
   return leadAnat.left.clone().multiplyScalar(L.x).add(leadAnat.sup.clone().multiplyScalar(L.y)).add(leadAnat.ant.clone().multiplyScalar(L.z)).normalize();
 }
-function ecgGreenColor(){
+/* The lead arrow: a small vector anchored just above the heart, pointing the way
+   the shown lead looks. Green for frontal leads, cyan for horizontal (matching the
+   chip below). The collar ring and base dot keep it legible head-on, where a plain
+   cone reads as a floating disc, and the tag names the lead at the tip. */
+function leadPlaneColor(horiz){
   function lin(c){c=c/255;return c<=0.04045?c/12.92:Math.pow((c+0.055)/1.055,2.4);}
-  return new THREE.Color(lin(0),lin(255),lin(136));
+  return horiz?new THREE.Color(lin(0),lin(221),lin(255)):new THREE.Color(lin(0),lin(255),lin(136));
+}
+function leadTagTexture(id,horiz){
+  var cv=document.createElement('canvas');cv.width=256;cv.height=128;
+  var g=cv.getContext('2d'),col=horiz?'#00ddff':'#00ff88';
+  var x=30,y=26,w=196,h=76,r=34;
+  g.beginPath();
+  g.moveTo(x+r,y);g.lineTo(x+w-r,y);g.arcTo(x+w,y,x+w,y+r,r);g.lineTo(x+w,y+h-r);
+  g.arcTo(x+w,y+h,x+w-r,y+h,r);g.lineTo(x+r,y+h);g.arcTo(x,y+h,x,y+h-r,r);
+  g.lineTo(x,y+r);g.arcTo(x,y,x+r,y,r);g.closePath();
+  g.fillStyle='rgba(6,11,24,0.88)';g.fill();
+  g.lineWidth=5;g.strokeStyle=col;g.stroke();
+  g.fillStyle=col;g.font='700 50px system-ui,sans-serif';
+  g.textAlign='center';g.textBaseline='middle';
+  g.fillText(id,128,66);
+  var tex=new THREE.CanvasTexture(cv);tex.anisotropy=4;
+  return tex;
 }
 function buildLeadPlane(){
-  var aMat=new THREE.MeshBasicMaterial({color:ecgGreenColor(),depthTest:false,depthWrite:false});
+  var aMat=new THREE.MeshBasicMaterial({color:leadPlaneColor(false),depthTest:false,depthWrite:false,transparent:true,opacity:0.96});
   aMat.toneMapped=false;
   hAxis=new THREE.Group();
-  var shaft=new THREE.Mesh(new THREE.CylinderGeometry(0.045,0.045,1.35,10),aMat);
-  shaft.rotation.z=-Math.PI/2;shaft.position.x=0.68;
-  var head=new THREE.Mesh(new THREE.ConeGeometry(0.14,0.42,12),aMat);
-  head.rotation.z=-Math.PI/2;head.position.x=1.5;
-  shaft.renderOrder=11;head.renderOrder=12;
-  hAxis.add(shaft);hAxis.add(head);
-  hAxis.userData.mat=aMat;
+  var base=new THREE.Mesh(new THREE.SphereGeometry(0.09,18,12),aMat);
+  var shaft=new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.04,0.92,12),aMat);
+  shaft.rotation.z=-Math.PI/2;shaft.position.x=0.56;
+  var collar=new THREE.Mesh(new THREE.TorusGeometry(0.20,0.035,10,28),aMat);
+  collar.rotation.y=Math.PI/2;collar.position.x=1.04;
+  var head=new THREE.Mesh(new THREE.ConeGeometry(0.115,0.42,16),aMat);
+  head.rotation.z=-Math.PI/2;head.position.x=1.27;
+  var tagMat=new THREE.SpriteMaterial({depthTest:false,depthWrite:false,transparent:true});
+  if('toneMapped' in tagMat)tagMat.toneMapped=false;
+  var tag=new THREE.Sprite(tagMat);
+  tag.scale.set(0.92,0.46,1);tag.position.set(1.58,0.48,0);
+  base.renderOrder=11;shaft.renderOrder=11;collar.renderOrder=11;head.renderOrder=12;tag.renderOrder=13;
+  hAxis.add(base);hAxis.add(shaft);hAxis.add(collar);hAxis.add(head);hAxis.add(tag);
+  hAxis.userData={mat:aMat,tag:tag,tagKey:'',ready:false,lastT:0,chipKey:'',
+    posT:new THREE.Vector3(),quatT:new THREE.Quaternion(),colT:leadPlaneColor(false)};
   hAxis.renderOrder=11;
   hSc.add(hAxis);
 }
@@ -1555,22 +1583,48 @@ function updateLeadView(){
   if(side.lengthSq()<1e-6)side.set(1,0,0);
   side.normalize();
   var up=new THREE.Vector3().crossVectors(side,leadW).normalize();
-  var vk=Heart3D.viewScale();
-  hAxis.position.copy(hGrp.position).addScaledVector(leadW,1.05*vk).addScaledVector(up,Heart3D.top());
-  hAxis.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(leadW,up,side));
-  hAxis.scale.copy(hGrp.scale).multiplyScalar(0.62*vk);
-  var tag=document.getElementById('viewLead');
-  if(tag){
-    tag.textContent=shown.id+' · '+(horiz?'horizontal plane':'frontal plane');
-    tag.classList.toggle('horiz',horiz);
+  var vk=Heart3D.viewScale(),ud=hAxis.userData;
+  var lift=hCam.aspect>1.5?0.76:0.87;
+  ud.posT.copy(hGrp.position).addScaledVector(up,Heart3D.top()*lift).addScaledVector(leadW,0.12*vk);
+  ud.quatT.setFromRotationMatrix(new THREE.Matrix4().makeBasis(leadW,up,side));
+  ud.colT.copy(leadPlaneColor(horiz));
+  hAxis.scale.copy(hGrp.scale).multiplyScalar(0.60*vk);
+  var now=performance.now(),dt=ud.lastT?Math.min(100,now-ud.lastT):16;
+  ud.lastT=now;
+  if(!ud.ready){
+    hAxis.position.copy(ud.posT);hAxis.quaternion.copy(ud.quatT);ud.mat.color.copy(ud.colT);
+    ud.ready=true;
+  }else{
+    /* Ease toward the new lead so the arrow swings rather than teleporting. */
+    var k=1-Math.exp(-dt/110);
+    hAxis.position.lerp(ud.posT,k);
+    hAxis.quaternion.slerp(ud.quatT,k);
+    ud.mat.color.lerp(ud.colT,1-Math.exp(-dt/160));
   }
-  document.querySelectorAll('.p12lbl[data-lead]').forEach(function(el){
-    var on=!quiz.on&&el.getAttribute('data-lead')===shown.id;
-    if(el.parentElement){
-      el.parentElement.classList.toggle('view-on',on);
-      el.parentElement.classList.toggle('horiz',on&&horiz);
+  var tagKey=shown.id+(horiz?'/h':'/f');
+  if(ud.tagKey!==tagKey){
+    ud.tagKey=tagKey;
+    var old=ud.tag.material.map;
+    ud.tag.material.map=leadTagTexture(shown.id,horiz);
+    ud.tag.material.needsUpdate=true;
+    if(old)old.dispose();
+  }
+  var chipKey=tagKey+(quiz.on?'/q':'');
+  if(ud.chipKey!==chipKey){
+    ud.chipKey=chipKey;
+    var tag=document.getElementById('viewLead');
+    if(tag){
+      tag.textContent=shown.id+' · '+(horiz?'horizontal plane':'frontal plane');
+      tag.classList.toggle('horiz',horiz);
     }
-  });
+    document.querySelectorAll('.p12lbl[data-lead]').forEach(function(el){
+      var on=!quiz.on&&el.getAttribute('data-lead')===shown.id;
+      if(el.parentElement){
+        el.parentElement.classList.toggle('view-on',on);
+        el.parentElement.classList.toggle('horiz',on&&horiz);
+      }
+    });
+  }
   if(quiz.on||viewLeadLock||!traces[0]||traces[0].lead===shown.id)return;
   setLeadTrace(0,shown.id);
   if(!drag)hydrateTraces(420);
@@ -1630,11 +1684,14 @@ function animHeart(eff,ctx){
   if(type==='afib')saA=0.25+0.4*Math.abs(Math.sin(simMs*0.031)+Math.sin(simMs*0.047));
   if(hN.sa)hN.sa.material.emissiveIntensity=0.35+Math.max(0,saA)*2.4;
   if(hN.gl3)hN.gl3.intensity=Math.max(0,saA)*3.5;
-  var aAct=0;
+  var aAct=0,aPhase=-1;
   if(type==='aflut')aAct=Math.max(0,Math.sin(simMs*0.001*Math.PI*2*5));
   else if(type==='svt')aAct=0.22*atrialWave(pMs,Math.max(0,pS-20),pE);
   else if(type==='vtach'||type==='vfib'||type==='pea'||type==='afib')aAct=0;
   else if(eff.pAmp>0)aAct=atrialWave(pMs,pS,pE);
+  /* Atrial wavefront phase 0..1 across the P wave, so the conduction sweep runs
+     SA node to atria once instead of tracking the P-wave amplitude up and back. */
+  if(aAct>0&&pMs>=pS&&pMs<=pE)aPhase=(pMs-pS)/Math.max(1,pE-pS);
   var avA=(type!=='afib'&&type!=='aflut'&&pMs>=pE-20&&pMs<qS)?Math.sin(Math.PI*(pMs-(pE-20))/Math.max(1,qS-(pE-20))):0;
   if(type==='aflut')avA=0.25+0.25*Math.sin(simMs*0.02);
   if(hN.av)hN.av.material.emissiveIntensity=0.15+Math.max(0,avA)*2.2;
@@ -1708,7 +1765,7 @@ function animHeart(eff,ctx){
   });
   if(window.Heart3D&&Heart3D.update){
     Heart3D.update({
-      a:Math.max(0,aAct),lv:Math.max(0,lvAct),rv:Math.max(0,rvAct),
+      a:Math.max(0,aAct),aPhase:aPhase,lv:Math.max(0,lvAct),rv:Math.max(0,rvAct),
       eject:eject,avOpen:avOpen,fill:avOpen,kick:Math.max(0,aAct)*avOpen,
       quiverA:quiverA,quiverV:quiverV,cpr:cprSq,
       stall:(type==='vfib')?0.94:(type==='pea'||still)?0.98:0,

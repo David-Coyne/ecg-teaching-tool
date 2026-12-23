@@ -195,10 +195,26 @@ var Heart3D = (function () {
      own side, then relax overlaps away with a few separation passes. Labels that
      still collide lose to higher-priority ones; displaced labels get a leader line.
      Text shortens with the pane: full sentence → name → code. */
+  var labelRectCache = null;
   function placeLabels() {
     var wrap = document.getElementById('hwrap'), cv = document.getElementById('hc');
     if (!wrap || !cv || !viewCam) return;
-    var wr = wrap.getBoundingClientRect(), cr = cv.getBoundingClientRect();
+    /* Pane and obstacle rects change rarely; measuring them forces layout, so
+       cache briefly instead of paying for it every frame. */
+    var nowMs = performance.now();
+    if (!labelRectCache || nowMs - labelRectCache.t > 250) {
+      var wr0 = wrap.getBoundingClientRect(), cr0 = cv.getBoundingClientRect();
+      /* Fixed UI the labels must not cover: the flow legend and the lead chip. */
+      var obs0 = [];
+      ['flowKey', 'viewLead'].forEach(function (id) {
+        var e = document.getElementById(id);
+        if (!e || e.hidden) return;
+        var r = e.getBoundingClientRect();
+        if (r.width > 0) obs0.push({ x0: r.left - wr0.left - 3, y0: r.top - wr0.top - 3, x1: r.right - wr0.left + 3, y1: r.bottom - wr0.top + 3 });
+      });
+      labelRectCache = { t: nowMs, wr: wr0, cr: cr0, obs: obs0 };
+    }
+    var wr = labelRectCache.wr, cr = labelRectCache.cr, obs = labelRectCache.obs;
     var w = cr.width || 1, h = cr.height || 1, ox = cr.left - wr.left, oy = cr.top - wr.top;
     /* Labels name what is on the cut face, so drop them once it is turned away. */
     var facing = model.sec.getWorldDirection(model.tmp).dot(model.tmp2.copy(viewCam.position).sub(model.root.getWorldPosition(model.tmp3)).normalize());
@@ -209,14 +225,6 @@ var Heart3D = (function () {
       model.leader.setAttribute('height', wr.height);
       model.leader.setAttribute('viewBox', '0 0 ' + wr.width + ' ' + wr.height);
     }
-    /* Fixed UI the labels must not cover: the flow legend and the lead chip. */
-    var obs = [];
-    ['flowKey', 'viewLead'].forEach(function (id) {
-      var e = document.getElementById(id);
-      if (!e || e.hidden) return;
-      var r = e.getBoundingClientRect();
-      if (r.width > 0) obs.push({ x0: r.left - wr.left - 3, y0: r.top - wr.top - 3, x1: r.right - wr.left + 3, y1: r.bottom - wr.top + 3 });
-    });
     var maxW = tier === 2 ? 190 : (tier === 1 ? 124 : 64);
     var items = [];
     model.labels.forEach(function (L) {
@@ -229,6 +237,7 @@ var Heart3D = (function () {
         L.el.style.maxWidth = maxW + 'px';
         L.tier = tier;
         L.mw = 0;
+        L.rescuedAt = null;
       }
       if (!L.mw) {
         L.el.style.display = 'block';
@@ -241,8 +250,13 @@ var Heart3D = (function () {
       var dyS = Math.min(1, h / 320);
       var px = ax + (L.side ? L.side * (L.mw / 2 + 15) : 0);
       var py = ay + L.dy * dyS + (L.side ? 0 : (L.dy >= 0 ? L.mh / 2 + 8 : -(L.mh / 2 + 8)));
+      /* A rescued label (see below) keeps its found spot while its anchor stays put,
+         instead of being pulled back into the crush every frame. */
+      if (L.rescuedAt && Math.abs(ax - L.rescuedAt.ax) < 8 && Math.abs(ay - L.rescuedAt.ay) < 8) {
+        px = L.rescuedAt.x; py = L.rescuedAt.y;
+      } else if (L.rescuedAt) L.rescuedAt = null;
       if (!L.placed) { L.x = px; L.y = py; L.placed = true; }
-      items.push({ L: L, ax: ax, ay: ay, px: px, py: py, show: onScreen, wgt: 1 / L.prio });
+      items.push({ L: L, ax: ax, ay: ay, px: px, py: py, show: onScreen, onScreen: onScreen, wgt: 1 / L.prio });
     });
     function clampBox(it) {
       var hw = it.L.mw / 2 + 3, hh = it.L.mh / 2 + 3;
@@ -324,6 +338,42 @@ var Heart3D = (function () {
         var penY = Math.min(it.L.y + it.L.mh / 2, ob.y1) - Math.max(it.L.y - it.L.mh / 2, ob.y0);
         if (penX > it.L.mw * 0.35 && penY > it.L.mh * 0.35) it.show = false;
       });
+    });
+    /* Rescue pass: a label hidden by priority gets a second chance further from its
+       anchor. Wide, short panes (phone landscape) have dead space either side of
+       the heart, and the leader line makes a distant label unambiguous — better
+       than dropping LV and the septum altogether. */
+    items.forEach(function (it) {
+      if (it.show || !it.onScreen) return;
+      var L = it.L, best = null, bestScore = Infinity;
+      var sx = L.side || (it.ax < wr.width / 2 ? -1 : 1);
+      var dirs = [[sx, 0], [sx, -0.55], [sx, 0.55], [0, -1], [0, 1], [-sx, 0], [sx, -1], [sx, 1]];
+      [52, 78, 110, 150, 200, 260].forEach(function (r) {
+        dirs.forEach(function (d) {
+          var hw = L.mw / 2 + 3, hh = L.mh / 2 + 3;
+          var cx = K.clamp(it.ax + d[0] * r, hw, Math.max(hw, wr.width - hw));
+          var cy = K.clamp(it.ay + d[1] * r * 0.62, hh, Math.max(hh, wr.height - hh));
+          var bad = 0;
+          items.forEach(function (o) {
+            if (!o.show || o === it) return;
+            var oxv = (L.mw + o.L.mw) / 2 + 4 - Math.abs(cx - o.L.x);
+            var oyv = (L.mh + o.L.mh) / 2 + 4 - Math.abs(cy - o.L.y);
+            if (oxv > 0 && oyv > 0) bad = Math.max(bad, Math.min(oxv / L.mw, oyv / L.mh));
+          });
+          obs.forEach(function (ob) {
+            var penX = Math.min(cx + L.mw / 2, ob.x1) - Math.max(cx - L.mw / 2, ob.x0);
+            var penY = Math.min(cy + L.mh / 2, ob.y1) - Math.max(cy - L.mh / 2, ob.y0);
+            if (penX > 0 && penY > 0) bad = Math.max(bad, Math.min(penX / L.mw, penY / L.mh));
+          });
+          var score = r * 0.01 + bad * 10;
+          if (score < bestScore) { bestScore = score; best = { x: cx, y: cy, bad: bad }; }
+        });
+      });
+      if (best && best.bad < 0.2) {
+        L.x = best.x; L.y = best.y;
+        L.rescuedAt = { x: best.x, y: best.y, ax: it.ax, ay: it.ay };
+        it.show = true;
+      }
     });
     items.forEach(function (it) {
       var L = it.L;

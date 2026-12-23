@@ -1167,7 +1167,7 @@ var HeartSection = (function () {
   function flowSpeed(fl, m, o) {
     var hr = (m.bpm || 70) / 70, sp = 0;
     var av = ((o.mv || 0) + (o.tv || 0)) / 2, ej = ((o.ao || 0) + (o.pv || 0)) / 2;
-    if (fl.kind === 'venous') sp = (0.3 + 0.7 * av) * (1 - 0.6 * (m.stall || 0));
+    if (fl.kind === 'venous') sp = (0.3 + 0.7 * av + 0.35 * (m.kick || 0)) * (1 - 0.6 * (m.stall || 0));
     else if (fl.kind === 'av') sp = av * (1 + 0.5 * (m.kick || 0));
     else if (fl.kind === 'art') sp = ej;
     else if (fl.kind === 'regurg') {

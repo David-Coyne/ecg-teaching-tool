@@ -53,7 +53,7 @@ HeartSection.conduction = function (g, S, H) {
     addPath('prv' + k, 'rbb', [wall(S.cav.rv, 0.35, th), wall(S.cav.rv, 0.22, th + 0.3), wall(S.cav.rv, 0.10, th + 0.5)], 0.004, 'rbb');
   }
 
-  var dim = K.lin(0x6e683a), hot = K.lin(0xfff9a8), dead = K.lin(0x3a2226), c = new THREE.Color();
+  var dim = K.lin(0x6e683a), hot = K.lin(0xfff9a8), dead = K.lin(0x3a2226), late = K.lin(0xff9a3c), c = new THREE.Color();
   var byId = {}, longestV = 0, longestA = 0;
   PATHS.forEach(function (p) {
     var curve = new THREE.CatmullRomCurve3(p.pts.map(K.v3));
@@ -79,34 +79,52 @@ HeartSection.conduction = function (g, S, H) {
   });
 
   /* m.cond = { prog: 0..1 through the QRS (or -1), lb, rb: bundle branch block,
-     retro: impulse arises in the ventricles, chaos: fibrillation, show } */
+     retro: impulse arises in the ventricles, chaos: fibrillation, show }
+     m.aPhase = 0..1 across the P wave (or -1): the atrial wavefront position. */
   return function (m, dt) {
     var cd = m.cond || { prog: -1 }, show = cd.show !== false;
     var decay = Math.exp(-dt / 170), t = (m.simMs || 0) * 0.001;
-    var aSweep = K.clamp((m.a || 0) * 1.3, 0, 1.15);
+    var aSweep = (m.aPhase == null || m.aPhase < 0) ? -1 : m.aPhase * 1.25;
     PATHS.forEach(function (p) {
       p.mesh.visible = show;
       if (!show) return;
       var blocked = (p.kind === 'lbb' && cd.lb) || (p.kind === 'rbb' && cd.rb);
+      /* Nothing travelling and the last pulse has faded: leave the colours alone
+         rather than re-uploading the buffer every frame of diastole. */
+      var active = cd.chaos || (p.kind === 'atrial'
+        ? ((m.quiverA || 0) > 0.3 || aSweep >= 0)
+        : cd.prog >= 0);
+      if (!active && (p.maxGlow || 0) < 0.004 && p.lastBlocked === blocked) return;
+      p.lastBlocked = blocked;
       var col = p.mesh.geometry.attributes.color, base = blocked ? dead : dim;
+      var hotC = blocked ? late : hot, maxGlow = 0;
       for (var i = 0; i <= p.rings; i++) {
         var u = (p.start + p.len * i / p.rings) / p.longest, pulse = 0;
         if (cd.chaos) {
           pulse = 0.5 * Math.max(0, Math.sin(t * 31 + u * 40 + i) * Math.sin(t * 17 + i * 1.7));
         } else if (p.kind === 'atrial') {
           if ((m.quiverA || 0) > 0.3) pulse = 0.4 * Math.max(0, Math.sin(t * 23 + u * 30 + i * 1.3) * Math.sin(t * 13 + i));
-          else {
+          else if (aSweep >= 0) {
             var ha = u - aSweep;
             pulse = Math.exp(-ha * ha / 0.03) * K.clamp((m.a || 0) * 2, 0, 1);
           }
-        } else if (cd.prog >= 0 && !blocked) {
+        } else if (cd.prog >= 0 && blocked) {
+          /* A blocked bundle does not leave its ventricle dark forever: the impulse
+             creeps across cell to cell from the other side, late and slow — the
+             reason the QRS is wide and that ventricle contracts late. Amber and
+             broad, arriving well behind the healthy side's bright sweep. */
+          var hb = u - (cd.prog * 1.15 - 0.5);
+          pulse = 0.8 * Math.exp(-hb * hb / 0.08);
+        } else if (cd.prog >= 0) {
           var head = (cd.retro ? 1 - u : u) - cd.prog * 1.3;
           pulse = Math.exp(-head * head / 0.02);
         }
         p.glow[i] = Math.max(p.glow[i] * decay, pulse);
-        c.copy(base).lerp(hot, p.glow[i] * (0.35 + 0.65 * p.glow[i]));
+        if (p.glow[i] > maxGlow) maxGlow = p.glow[i];
+        c.copy(base).lerp(hotC, p.glow[i] * (0.35 + 0.65 * p.glow[i]));
         for (var j = 0; j < p.segs; j++) col.setXYZ(i * p.segs + j, c.r, c.g, c.b);
       }
+      p.maxGlow = maxGlow;
       col.needsUpdate = true;
     });
   };
