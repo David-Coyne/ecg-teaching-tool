@@ -4,6 +4,10 @@
 var Heart3D = (function () {
   'use strict';
   var K = HeartKit, model = null, viewCam = null;
+  /* Anatomy labels on the coronal cut face; the settings toggle flips this.
+     Off hides the label chips and their leader lines but leaves the heart,
+     conduction markers and lead arrow untouched. */
+  var labelsOn = true;
   /* The model is authored around the cardiac silhouette; shift it so the heart, not the arch, sits mid-view. */
   var BOX = { w: 2.48, h: 3.5, cx: 0.1, cy: 0.25, top: 2.0 }, fitDist = 6.55;
 
@@ -132,6 +136,10 @@ var Heart3D = (function () {
       if (L.dot) L.dot.style.display = 'none';
       L.placed = false;
     });
+  }
+  function setLabels(on) {
+    labelsOn = !!on;
+    if (!labelsOn && model) hideLabels();
   }
   function startTransition(toCor) {
     if (!model.extMats) { model.extMats = collectMats(model.ext); model.secMats = collectMats(model.sec); }
@@ -460,7 +468,7 @@ var Heart3D = (function () {
       });
     }
     if ((!inCor || model.trans) && typeof HeartExt === 'object') HeartExt.update(mech);
-    if (inCor && !model.trans) {
+    if (inCor && !model.trans && labelsOn) {
       model.root.updateMatrixWorld(true);
       placeLabels();
     }
@@ -487,6 +495,8 @@ var Heart3D = (function () {
     build: build,
     update: update,
     setPlane: setPlane,
+    setLabels: setLabels,
+    labelsOn: function () { return labelsOn; },
     setCutaway: function (on) { setPlane(on ? 'cor' : 'ext'); },
     plane: function () { return model ? model.plane : 'ext'; },
     isCutaway: function () { return !!model && model.plane === 'cor'; },
