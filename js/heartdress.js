@@ -43,7 +43,7 @@ HeartExt.dress = function (g, H, E) {
     var C = new THREE.Vector3(), T = new THREE.Vector3(), Tp = new THREE.Vector3();
     var N = new THREE.Vector3(), B = new THREE.Vector3(), q = new THREE.Quaternion();
     var up = new THREE.Vector3(0, 1, 0), tmp = new THREE.Vector3();
-    var rings = [];
+    var rings = [], ringStarts = [];
     for (var i = 0; i <= segs; i++) {
       var t = i / segs;
       curve.getPointAt(t, C);
@@ -64,6 +64,7 @@ HeartExt.dress = function (g, H, E) {
     function ring(ringIdx, scaleR, centre, shadeF) {
       var R0 = rings[ringIdx], t = R0.t, r = o.r(t) * (scaleR || 1);
       var start = pos.length / 3;
+      ringStarts.push(start);
       for (var j = 0; j <= radial; j++) {
         var ang = j / radial * 2 * PI;
         var rr = r * (o.mod ? o.mod(t, ang) : 1);
@@ -128,8 +129,19 @@ HeartExt.dress = function (g, H, E) {
     geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     geo.setIndex(idx);
     geo.computeVertexNormals();
-    var m = new THREE.Mesh(geo, o.mat);
-    m.castShadow = m.receiveShadow = true;
+    /* The duplicated seam vertices must share a normal, or a shading
+       crease runs down every vessel. */
+    var na = geo.attributes.normal;
+    ringStarts.forEach(function (st) {
+      var e = st + radial;
+      var nx = na.getX(st) + na.getX(e), ny = na.getY(st) + na.getY(e), nz = na.getZ(st) + na.getZ(e);
+      var l = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
+      na.setXYZ(st, nx / l, ny / l, nz / l);
+      na.setXYZ(e, nx / l, ny / l, nz / l);
+    });
+    var m = H.track(new THREE.Mesh(geo, o.mat));
+    m.castShadow = o.shadow !== false;
+    m.receiveShadow = true;
     g.add(m);
     X.registerSoft(m, {
       axis: axis ? new Float32Array(axis) : null,
@@ -146,7 +158,7 @@ HeartExt.dress = function (g, H, E) {
             [0.06, 1.66, -0.28], [0.30, 1.62, -0.48], [0.43, 1.32, -0.62], [0.46, 0.80, -0.72],
             [0.45, 0.10, -0.77], [0.44, -0.62, -0.78]];
   vtube(AO, {
-    segs: 110, radial: 26, mat: aortic, pulse: 0.07, cap: 'cut',
+    segs: 84, radial: 22, mat: aortic, pulse: 0.07, cap: 'cut',
     r: function (t) { return 0.198 + 0.018 * Math.exp(-Math.pow((t - 0.055) / 0.04, 2)) - 0.042 * K.sm(0.25, 0.55, t) - 0.012 * K.sm(0.6, 1, t); },
     mod: function (t, ang) { return 1 + 0.085 * Math.exp(-Math.pow((t - 0.055) / 0.04, 2)) * (0.5 + 0.5 * Math.cos(3 * ang + 0.7)); },
     hold: function (t) { return 1 - K.sm(0.10, 0.32, t); }
@@ -161,7 +173,7 @@ HeartExt.dress = function (g, H, E) {
 
   /* ---- Pulmonary trunk from the conus, dividing beneath the arch. ---- */
   vtube([[0.10, 0.34, 0.30], [0.06, 0.60, 0.33], [0.09, 0.85, 0.26], [0.20, 1.04, 0.14], [0.28, 1.12, 0.05]], {
-    segs: 44, radial: 22, mat: pulmA, pulse: 0.085,
+    segs: 36, radial: 20, mat: pulmA, pulse: 0.085,
     r: function (t) { return 0.172 + 0.014 * Math.exp(-Math.pow((t - 0.5) / 0.12, 2)) - 0.03 * K.sm(0.5, 1, t); },
     hold: function (t) { return 1 - K.sm(0.4, 0.85, t); }
   });
@@ -194,7 +206,7 @@ HeartExt.dress = function (g, H, E) {
 
   /* ---- Coronary vessels, laid on the surface in (t, theta-degrees) space. ---- */
   function surfPath(keys, n, sink) {
-    var pts = [], tts = [], i, j;
+    var pts = [], tts = [], thetas = [], i, j;
     /* Smooth interpolation through the keys. */
     var curve = new THREE.CatmullRomCurve3(keys.map(function (k) { return new THREE.Vector3(k[0], k[1] * PI / 180, 0); }));
     for (i = 0; i <= n; i++) {
@@ -202,23 +214,20 @@ HeartExt.dress = function (g, H, E) {
       var off = sink ? sink(i / n) : 0.45;
       pts.push([q.x + q.nx * off, q.y + q.ny * off, q.z + q.nz * off]);
       tts.push(p.x);
+      thetas.push(p.y);
     }
-    return { pts: pts, tts: tts };
+    return { pts: pts, tts: tts, thetas: thetas };
   }
   function coronary(keys, r0, r1, mat, sink) {
     var s = surfPath(keys, Math.max(24, keys.length * 9), sink);
     /* Offset by a fraction of the local radius so the vessel sits proud of the fat. */
     var pts = s.pts.map(function (p, i) {
-      var q = X.surfUV(s.tts[i], keysThetaAt(keys, i / (s.pts.length - 1)));
+      var q = X.surfUV(s.tts[i], s.thetas[i]);
       var r = K.lerp(r0, r1, i / (s.pts.length - 1));
       var off = (sink ? sink(i / (s.pts.length - 1)) : 0.5) * r;
       return [q.x + q.nx * off, q.y + q.ny * off, q.z + q.nz * off];
     });
-    return vtube(pts, { segs: pts.length * 2, radial: 9, mat: mat, r: taper(r0, r1), cap: 'dome', tts: s.tts });
-  }
-  function keysThetaAt(keys, f) {
-    var curve = new THREE.CatmullRomCurve3(keys.map(function (k) { return new THREE.Vector3(k[0], k[1] * PI / 180, 0); }));
-    return curve.getPoint(f).y;
+    return vtube(pts, { segs: pts.length, radial: 8, mat: mat, r: taper(r0, r1), cap: 'dome', tts: s.tts, shadow: false });
   }
   function dive(a, b) { return function (t) { return K.lerp(a, b, K.sm(0.55, 1, t)); }; }
 

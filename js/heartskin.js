@@ -4,14 +4,18 @@
    sample(u, v) returns { fat, rel, fib, atr }: how much sulcal fat lies there,
    how far it is above (+) or below (-) the atrioventricular groove, the
    superficial fibre direction in texture space, and the atrial weight. */
-HeartTex.epicardium = function (sample) {
+HeartTex.epicardium = (function () {
   'use strict';
+  /* The external heart and the coronal shell sample the same surface with
+     equivalent callbacks, so paint the four maps once and share them. */
+  var cache = null;
+  return function (sample) {
+    if (cache) return cache;
   var K = HeartKit, T = HeartTex, R = T.rng(7);
-  var small = Math.min(window.innerWidth || 1024, window.innerHeight || 1024) < 520;
+  var small = Math.min(window.innerWidth || 1024, window.innerHeight || 1024) < 560;
   var W = small ? 1024 : 2048, H = W / 2, w = W / 4, h = H / 4, px = W / 2048;
-  var tint = T.canvas(W, '#6d1a20'), bump = T.canvas(W, '#808080');
-  var rough = T.canvas(W, '#606060'), coat = T.canvas(W, '#383838');
-  tint.c.height = bump.c.height = rough.c.height = coat.c.height = H;
+  var tint = T.canvas(W, '#6d1a20', H), bump = T.canvas(W, '#808080', H);
+  var rough = T.canvas(W, '#606060', H), coat = T.canvas(W, '#383838', H);
 
   function hash(i, j) {
     var n = Math.imul(i, 374761393) + Math.imul(j, 668265263);
@@ -161,5 +165,7 @@ HeartTex.epicardium = function (sample) {
       rough.g.beginPath(); rough.g.arc(sx, sy, sr * 1.7, 0, 6.3); rough.g.fill();
     }
   }
-  return { bump: T.texture(bump.c), tint: T.texture(tint.c, true), rough: T.texture(rough.c), coat: T.texture(coat.c) };
-};
+    cache = { bump: T.texture(bump.c), tint: T.texture(tint.c, true), rough: T.texture(rough.c), coat: T.texture(coat.c) };
+    return cache;
+  };
+})();

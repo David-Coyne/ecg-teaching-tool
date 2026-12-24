@@ -6,35 +6,55 @@
   var K = HeartKit;
   var PI = Math.PI;
 
-  /* A generic ridge-noise bump for the endocardium. */
-  HeartSection.trabBump = function () {
-    var cv = HeartTex.canvas(256, '#808080'), g = cv.g, rand = HeartTex.rng(1234567);
-    for (var i = 0; i < 420; i++) {
-      var x = rand() * 256, y = rand() * 256, a = rand() * PI, len = 14 + rand() * 42;
-      var v = 96 + Math.floor(rand() * 64);
-      g.strokeStyle = 'rgb(' + v + ',' + v + ',' + v + ')';
-      g.lineWidth = 2 + rand() * 5;
-      g.lineCap = 'round';
-      for (var ox = -256; ox <= 256; ox += 256) {
-        g.beginPath();
-        g.moveTo(x + ox, y);
-        g.lineTo(x + ox + Math.cos(a) * len, y + Math.sin(a) * len);
-        g.stroke();
-      }
-    }
-    var tex = HeartTex.texture(cv.c);
-    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(6, 3);
-    return tex;
-  };
-
   HeartSection.detail = function (g, S, X) {
     var H = X.H, MAT = X.MAT;
     var trabMat = K.tissue(0xb57a72, 0.48, 0.55, 0.26);
     var paleMat = K.tissue(0xc79b90, 0.42, 0.62, 0.30);
     var fatMat = K.tissue(0xc9a86a, 0.82, 0.12, 0.08);
-    var artMat = K.tissue(0x8f3a36, 0.46, 0.42, 0.16);
+    var artMat = K.tissue(0x8f272d, 0.46, 0.42, 0.16);
     var veinMat = K.tissue(0x3d4d7d, 0.46, 0.42, 0.14);
+
+
+    /* Detail is dozens of small ridges and rims sharing five materials.
+       Queue the geometry and merge by material: one draw call each instead
+       of one per ridge, with identical shading. */
+    var buckets = new Map();
+    function queue(geo, mat) {
+      if (!buckets.has(mat)) buckets.set(mat, []);
+      buckets.get(mat).push(geo);
+    }
+    function mergeGeos(geos) {
+      var pos = [], nor = [], uv = [], tt = [], idx = [], base = 0;
+      geos.forEach(function (geo) {
+        var pa = geo.attributes.position, na = geo.attributes.normal;
+        var ua = geo.attributes.uv, ta = geo.attributes.tt;
+        for (var i = 0; i < pa.count; i++) {
+          pos.push(pa.getX(i), pa.getY(i), pa.getZ(i));
+          if (na) nor.push(na.getX(i), na.getY(i), na.getZ(i)); else nor.push(0, 0, 1);
+          if (ua) uv.push(ua.getX(i), ua.getY(i)); else uv.push(0, 0);
+          tt.push(ta ? ta.getX(i) : X.axisT(pa.getX(i), pa.getY(i), pa.getZ(i)));
+        }
+        var ia = geo.index ? geo.index.array : null;
+        if (ia) for (var j = 0; j < ia.length; j++) idx.push(base + ia[j]);
+        else for (var j2 = 0; j2 < pa.count; j2++) idx.push(base + j2);
+        base += pa.count;
+      });
+      var g2 = new THREE.BufferGeometry();
+      g2.setIndex(idx);
+      g2.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      g2.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+      g2.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      g2.setAttribute('tt', new THREE.Float32BufferAttribute(tt, 1));
+      return g2;
+    }
+    function flushDetail() {
+      buckets.forEach(function (geos, mat) {
+        var mesh = X.addMesh(g, H, mergeGeos(geos), mat, { normals: true });
+        /* Interior detail does not need to cast into the shadow map. */
+        mesh.castShadow = false;
+      });
+      buckets.clear();
+    }
 
     function inward(L, s, th, amt) {
       var p = X.loftPoint(L, s, th);
@@ -52,7 +72,7 @@
       var pts = [];
       for (var i = 0; i <= 5; i++) pts.push(inward(L, K.lerp(s0, s1, i / 5), th, r * 0.4));
       var geo = X.tubeGeo(pts, 12, 8, function (s) { return r * (1 - 0.35 * s); });
-      X.addMesh(g, H, X.clipGeo(geo, X.clipF, 0.004), mat || trabMat, { normals: true });
+      queue(X.clipGeo(geo, X.clipF, 0.004), mat || trabMat);
     }
 
     /* Trabeculae: fine in the LV, coarse in the RV. */
@@ -80,18 +100,18 @@
     disc.scale(1, 1.3, 1);
     disc.applyMatrix4(foM);
     disc.translate(foC.x, foC.y, foC.z);
-    X.addMesh(g, H, X.clipGeo(disc, X.clipF, 0.004), paleMat, { normals: true });
+    queue(X.clipGeo(disc, X.clipF, 0.004), paleMat);
     var limbus = new THREE.TorusGeometry(0.088, 0.011, 8, 28, 4.2);
     limbus.scale(1, 1.3, 1);
     limbus.applyMatrix4(new THREE.Matrix4().makeRotationZ(2.2));
     limbus.applyMatrix4(foM);
     limbus.translate(foC.x + foN.x * 0.004, foC.y + foN.y * 0.004, foC.z + foN.z * 0.004);
-    X.addMesh(g, H, X.clipGeo(limbus, X.clipF, 0.004), trabMat, { normals: true });
+    queue(X.clipGeo(limbus, X.clipF, 0.004), trabMat);
 
     /* Crista terminalis down the lateral RA wall, pectinates fanning from it. */
     var cristaPts = [];
     for (k = 0; k <= 5; k++) cristaPts.push(inward(S.cav.ra, K.lerp(0.95, 0.10, k / 5), 2.9, 0.006));
-    X.addMesh(g, H, X.clipGeo(X.tubeGeo(cristaPts, 16, 8, function () { return 0.015; }), X.clipF, 0.004), trabMat, { normals: true });
+    queue(X.clipGeo(X.tubeGeo(cristaPts, 16, 8, function () { return 0.015; }), X.clipF, 0.004), trabMat);
     for (k = 0; k < 7; k++) {
       ridge(S.cav.ra, 2.45 + k * 0.18, 0.55, 0.15, 0.007);
     }
@@ -102,7 +122,7 @@
       var m4 = new THREE.Matrix4().lookAt(new THREE.Vector3(), new THREE.Vector3(dir[0], dir[1], dir[2]).normalize(), new THREE.Vector3(0, 1, 0));
       geo.applyMatrix4(m4);
       geo.translate(pos[0], pos[1], pos[2]);
-      X.addMesh(g, H, X.clipGeo(geo, X.clipF, 0.004), mat || trabMat, { normals: true });
+      queue(X.clipGeo(geo, X.clipF, 0.004), mat || trabMat);
     }
     rim([0.49, 0.64, -0.34], [-0.7, -0.1, 0.4], 0.078, 0.008);
     rim([0.50, 0.48, -0.32], [-0.7, 0.1, 0.35], 0.078, 0.008);
@@ -114,7 +134,7 @@
     var csM = new THREE.Matrix4().lookAt(new THREE.Vector3(), new THREE.Vector3(0.29, -0.23, -0.03).normalize(), new THREE.Vector3(0, 1, 0));
     csD.applyMatrix4(csM);
     csD.translate(-0.16, 0.27, 0.03);
-    X.addMesh(g, H, X.clipGeo(csD, X.clipF, 0.004), MAT.dark, { normals: true });
+    queue(X.clipGeo(csD, X.clipF, 0.004), MAT.dark);
     rim([-0.16, 0.27, 0.03], [-0.29, 0.23, 0.03], 0.037, 0.008);
 
     /* Coronary vessels cut across in the AV groove at the rim of the cut face. */
@@ -130,21 +150,22 @@
       var fat = new THREE.CircleGeometry(0.09, 20);
       fat.applyMatrix4(planeM);
       fat.translate(c.x, c.y, c.z);
-      X.addMesh(g, H, fat, fatMat, { normals: true });
+      queue(fat, fatMat);
       var art = new THREE.TorusGeometry(0.024, 0.008, 8, 20);
       art.applyMatrix4(planeM);
       art.translate(a.x, a.y, a.z);
-      X.addMesh(g, H, art, artMat, { normals: true });
+      queue(art, artMat);
       var artD = new THREE.CircleGeometry(0.018, 16);
       artD.applyMatrix4(planeM);
       artD.translate(a.x, a.y, a.z);
-      X.addMesh(g, H, artD, MAT.dark, { normals: true });
+      queue(artD, MAT.dark);
       var vein = new THREE.CircleGeometry(0.030, 18);
       vein.applyMatrix4(planeM);
       vein.translate(vn.x, vn.y, vn.z);
-      X.addMesh(g, H, vein, veinMat, { normals: true });
+      queue(vein, veinMat);
     }
     grooveStub(0);
     grooveStub(PI);
+    flushDetail();
   };
 })();

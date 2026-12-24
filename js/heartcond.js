@@ -68,7 +68,9 @@ HeartSection.conduction = function (g, S, H) {
     p.segs = 6;
     var r = p.r;
     var geo = X.tubeGeo(p.pts, p.rings, p.segs, function () { return r; });
-    geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(geo.attributes.position.count * 3), 3));
+    var colAttr = new THREE.BufferAttribute(new Float32Array(geo.attributes.position.count * 3), 3);
+    colAttr.setUsage(THREE.DynamicDrawUsage);
+    geo.setAttribute('color', colAttr);
     var mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }));
     mesh.frustumCulled = false;
     g.add(mesh);
@@ -87,7 +89,15 @@ HeartSection.conduction = function (g, S, H) {
     var aSweep = (m.aPhase == null || m.aPhase < 0) ? -1 : m.aPhase * 1.25;
     PATHS.forEach(function (p) {
       p.mesh.visible = show;
-      if (!show) return;
+      if (!show) {
+        /* Let the last pulse fade while hidden, so switching the paths back
+           on does not resurrect a stale glow. */
+        var mg = 0;
+        for (var gi = 0; gi < p.glow.length; gi++) { p.glow[gi] *= decay; if (p.glow[gi] > mg) mg = p.glow[gi]; }
+        p.maxGlow = mg;
+        p.lastBlocked = null;
+        return;
+      }
       var blocked = (p.kind === 'lbb' && cd.lb) || (p.kind === 'rbb' && cd.rb);
       /* Nothing travelling and the last pulse has faded: leave the colours alone
          rather than re-uploading the buffer every frame of diastole. */

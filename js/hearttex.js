@@ -11,9 +11,10 @@ var HeartTex = (function () {
       return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     };
   }
-  function canvas(size, fill) {
+  function canvas(size, fill, height) {
     var c = document.createElement('canvas');
-    c.width = c.height = size;
+    c.width = size;
+    c.height = height || size;
     var g = c.getContext('2d');
     g.fillStyle = fill;
     g.fillRect(0, 0, size, size);
@@ -22,44 +23,11 @@ var HeartTex = (function () {
   function texture(c, colour) {
     var t = new THREE.CanvasTexture(c);
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
-    t.anisotropy = 8;
+    t.anisotropy = colour ? 8 : 4;
     if (colour) t.encoding = THREE.sRGBEncoding;
     return t;
   }
   function grey(v, a) { v = Math.round(v); return 'rgba(' + v + ',' + v + ',' + v + ',' + a + ')'; }
-
-  /* Ventricular lining: a meshwork of muscular ridges, coarser in the right ventricle and towards the apex.
-     box = [x0, y0, x1, y1] of the section in model units; zones = [{ poly, coarse }] in the same units. */
-  function trabeculae(box, zones) {
-    var N = 512, R = rng(19), bump = canvas(N, '#606060'), g = bump.g;
-    function px(p) { return [(p[0] - box[0]) / (box[2] - box[0]) * N, (1 - (p[1] - box[1]) / (box[3] - box[1])) * N]; }
-    zones.forEach(function (z) {
-      g.save();
-      g.beginPath();
-      z.poly.forEach(function (p, i) { var q = px(p); if (i) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); });
-      g.closePath();
-      g.clip();
-      g.lineCap = 'round';
-      var a = px(z.apex), b = px(z.base), ax = b[0] - a[0], ay = b[1] - a[1], len = Math.sqrt(ax * ax + ay * ay);
-      ax /= len; ay /= len;
-      for (var i = 0; i < z.count; i++) {
-        /* Ridges run mostly base-to-apex and branch into one another. */
-        var t = Math.pow(R(), 0.8), off = (R() - 0.5) * z.width * N;
-        var x = a[0] + ax * len * t - ay * off, y = a[1] + ay * len * t + ax * off;
-        var ang = Math.atan2(ay, ax) + (R() - 0.5) * (1.1 + 0.8 * (1 - t)), L = (0.05 + R() * 0.09) * N;
-        var w = (z.coarse ? 5 : 3.2) * (0.6 + R() * 0.8) * (1.25 - 0.5 * t), fade = 1 - Math.pow(t, 3);
-        var mx = x + Math.cos(ang) * L * 0.5 + (R() - 0.5) * 14, my = y + Math.sin(ang) * L * 0.5 + (R() - 0.5) * 14;
-        var ex = x + Math.cos(ang) * L, ey = y + Math.sin(ang) * L;
-        /* A soft-shouldered ridge: wide faint base, narrower bright crest. */
-        for (var pass = 0; pass < 3; pass++) {
-          g.strokeStyle = grey(150 + pass * 40, 0.4 * fade); g.lineWidth = w * (1.9 - pass * 0.6);
-          g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(mx, my, ex, ey); g.stroke();
-        }
-      }
-      g.restore();
-    });
-    return texture(bump.c);
-  }
 
   /* Cut myocardium: fascicles of deep red muscle separated by pale connective
      tissue, with tiny vessels and fat flecks. Mapped by position on the cut. */
@@ -144,7 +112,9 @@ var HeartTex = (function () {
 
   /* Great-vessel wall: longitudinal elastic fibres, faint circumferential
      banding and mottled adventitia; used as bump/roughness over the base tint. */
+  var vesselWallCache = null;
   function vesselWall() {
+    if (vesselWallCache) return vesselWallCache;
     var N = 256, R = rng(31), bump = canvas(N, '#808080'), rough = canvas(N, '#5c5c5c'), i;
     for (i = 0; i < 1100; i++) {
       var x = R() * N, y = R() * N, len = 18 + R() * 70;
@@ -167,9 +137,10 @@ var HeartTex = (function () {
     }
     var out = { bump: texture(bump.c), rough: texture(rough.c) };
     out.bump.repeat.set(3, 1); out.rough.repeat.set(3, 1);
+    vesselWallCache = out;
     return out;
   }
 
-  return { trabeculae: trabeculae, cutFace: cutFace, endocardium: endocardium,
+  return { cutFace: cutFace, endocardium: endocardium,
            vesselWall: vesselWall, rng: rng, canvas: canvas, texture: texture, grey: grey };
 })();

@@ -11,7 +11,7 @@ var Heart3D = (function () {
   /* The model is authored around the cardiac silhouette; shift it so the heart, not the arch, sits mid-view. */
   var BOX = { w: 2.48, h: 3.5, cx: 0.1, cy: 0.25, top: 2.0 }, fitDist = 6.55;
 
-  function build(parent, meshes, nodes) {
+  function build(parent, meshes, nodes, initialPlane) {
     var root = new THREE.Group();
     parent.add(root);
     var H = { track: function (m) { meshes.push(m); return m; } };
@@ -85,9 +85,11 @@ var Heart3D = (function () {
     model = {
       root: root, ext: ext, sec: sec, light: light, labels: labels, leader: leader, plane: 'ext', nodes: nodes,
       open: { mv: 1, tv: 1, ao: 0, pv: 0, aoGate: 1, pvGate: 1, early: 0 },
+      shut: false, early: 1, labelItems: [], labelSorted: [],
       tmp: new THREE.Vector3(), tmp2: new THREE.Vector3(), tmp3: new THREE.Vector3(), last: performance.now()
     };
-    setPlane('ext');
+    /* A saved Coronal view starts there, without replaying the dissection. */
+    setPlane(initialPlane || 'ext');
     fit();
     return model;
   }
@@ -102,9 +104,9 @@ var Heart3D = (function () {
     var wide = K.clamp((viewCam.aspect - 0.85) / 0.55, 0, 1);
     var fracH = K.lerp(0.639, 0.75, wide);
     var s = Math.min(visH * viewCam.aspect * K.lerp(0.92, 0.97, wide) / BOX.w, fracH * visH / BOX.h);
-    var key = s.toFixed(3) + k.toFixed(3) + wide.toFixed(2);
-    if (model.fitKey === key) return;
-    model.fitKey = key;
+    if (model.fitS != null && Math.abs(model.fitS - s) < 0.0005 &&
+        Math.abs(model.fitK - k) < 0.0005 && Math.abs(model.fitWide - wide) < 0.005) return;
+    model.fitS = s; model.fitK = k; model.fitWide = wide;
     model.k = k;
     model.root.scale.setScalar(s);
     model.root.position.set(-BOX.cx * s, K.lerp(-0.2, 0.05, wide) * k - BOX.cy * s, 0);
@@ -131,11 +133,15 @@ var Heart3D = (function () {
   }
   function hideLabels() {
     model.labels.forEach(function (L) {
-      L.el.style.display = 'none';
-      if (L.ln) L.ln.style.display = 'none';
-      if (L.dot) L.dot.style.display = 'none';
+      L.el.style.display = 'none'; L._disp = 'none';
+      if (L.ln) { L.ln.style.display = 'none'; L._lnDisp = 'none'; }
+      if (L.dot) { L.dot.style.display = 'none'; L._dotDisp = 'none'; }
       L.placed = false;
+      L.rescuedAt = null;
     });
+  }
+  function setDisp(el, val, owner, prop) {
+    if (owner[prop] !== val) { owner[prop] = val; el.style.display = val; }
   }
   function setLabels(on) {
     labelsOn = !!on;
@@ -204,6 +210,7 @@ var Heart3D = (function () {
      still collide lose to higher-priority ones; displaced labels get a leader line.
      Text shortens with the pane: full sentence → name → code. */
   var labelRectCache = null;
+  var RESCUE_RADII = [52, 78, 110, 150, 200, 260];
   function placeLabels() {
     var wrap = document.getElementById('hwrap'), cv = document.getElementById('hc');
     if (!wrap || !cv || !viewCam) return;
@@ -228,13 +235,15 @@ var Heart3D = (function () {
     var facing = model.sec.getWorldDirection(model.tmp).dot(model.tmp2.copy(viewCam.position).sub(model.root.getWorldPosition(model.tmp3)).normalize());
     var tier = (w >= 560 && h >= 300) ? 2 : ((w >= 300 && h >= 200) ? 1 : 0);
     if (facing < 0.25 || w < 200 || h < 110) { hideLabels(); return; }
-    if (model.leader) {
+    if (model.leader && (model.leaderW !== wr.width || model.leaderH !== wr.height)) {
+      model.leaderW = wr.width; model.leaderH = wr.height;
       model.leader.setAttribute('width', wr.width);
       model.leader.setAttribute('height', wr.height);
       model.leader.setAttribute('viewBox', '0 0 ' + wr.width + ' ' + wr.height);
     }
     var maxW = tier === 2 ? 190 : (tier === 1 ? 124 : 64);
-    var items = [];
+    var items = model.labelItems;
+    items.length = 0;
     model.labels.forEach(function (L) {
       var p = model.tmp.setFromMatrixPosition(L.o.matrixWorld).project(viewCam);
       var ax = (p.x * 0.5 + 0.5) * w + ox;
@@ -248,7 +257,7 @@ var Heart3D = (function () {
         L.rescuedAt = null;
       }
       if (!L.mw) {
-        L.el.style.display = 'block';
+        L.el.style.display = 'block'; L._disp = 'block';
         L.el.style.visibility = 'hidden';
         L.mw = L.el.offsetWidth || 40;
         L.mh = L.el.offsetHeight || 16;
@@ -264,7 +273,10 @@ var Heart3D = (function () {
         px = L.rescuedAt.x; py = L.rescuedAt.y;
       } else if (L.rescuedAt) L.rescuedAt = null;
       if (!L.placed) { L.x = px; L.y = py; L.placed = true; }
-      items.push({ L: L, ax: ax, ay: ay, px: px, py: py, show: onScreen, onScreen: onScreen, wgt: 1 / L.prio });
+      var it = L.item || (L.item = { L: L });
+      it.ax = ax; it.ay = ay; it.px = px; it.py = py;
+      it.show = onScreen; it.onScreen = onScreen; it.wgt = 1 / L.prio;
+      items.push(it);
     });
     function clampBox(it) {
       var hw = it.L.mw / 2 + 3, hh = it.L.mh / 2 + 3;
@@ -331,7 +343,11 @@ var Heart3D = (function () {
     items.forEach(function (it) { if (it.show) evict(it); });
     /* Priority hiding: a label still buried under a more important one (or the
        legend) steps aside rather than printing over it. */
-    items.slice().sort(function (a, b) { return a.L.prio - b.L.prio; }).forEach(function (it, idx, sorted) {
+    var sorted = model.labelSorted;
+    sorted.length = 0;
+    items.forEach(function (it) { sorted.push(it); });
+    sorted.sort(function (a, b) { return a.L.prio - b.L.prio; });
+    sorted.forEach(function (it, idx) {
       if (!it.show) return;
       for (var j = 0; j < idx; j++) {
         var o = sorted[j];
@@ -356,7 +372,7 @@ var Heart3D = (function () {
       var L = it.L, best = null, bestScore = Infinity;
       var sx = L.side || (it.ax < wr.width / 2 ? -1 : 1);
       var dirs = [[sx, 0], [sx, -0.55], [sx, 0.55], [0, -1], [0, 1], [-sx, 0], [sx, -1], [sx, 1]];
-      [52, 78, 110, 150, 200, 260].forEach(function (r) {
+      RESCUE_RADII.forEach(function (r) {
         dirs.forEach(function (d) {
           var hw = L.mw / 2 + 3, hh = L.mh / 2 + 3;
           var cx = K.clamp(it.ax + d[0] * r, hw, Math.max(hw, wr.width - hw));
@@ -385,35 +401,44 @@ var Heart3D = (function () {
     });
     items.forEach(function (it) {
       var L = it.L;
-      L.el.style.display = it.show ? 'block' : 'none';
+      setDisp(L.el, it.show ? 'block' : 'none', L, '_disp');
       if (!it.show) {
-        if (L.ln) L.ln.style.display = 'none';
-        if (L.dot) L.dot.style.display = 'none';
+        if (L.ln) setDisp(L.ln, 'none', L, '_lnDisp');
+        if (L.dot) setDisp(L.dot, 'none', L, '_dotDisp');
         return;
       }
-      L.el.style.left = L.x + 'px';
-      L.el.style.top = L.y + 'px';
+      var lx = Math.round(L.x * 2) / 2, ly = Math.round(L.y * 2) / 2;
+      if (L._lx !== lx) { L._lx = lx; L.el.style.left = lx + 'px'; }
+      if (L._ly !== ly) { L._ly = ly; L.el.style.top = ly + 'px'; }
       if (L.ln) {
         var dx = L.x - it.ax, dy = L.y - it.ay, dist = Math.sqrt(dx * dx + dy * dy);
         if (dist > 30) {
-          var ex = K.clamp(it.ax, L.x - L.mw / 2, L.x + L.mw / 2);
-          var ey = K.clamp(it.ay, L.y - L.mh / 2, L.y + L.mh / 2);
-          L.ln.setAttribute('x1', ex); L.ln.setAttribute('y1', ey);
-          L.ln.setAttribute('x2', it.ax); L.ln.setAttribute('y2', it.ay);
-          L.ln.style.display = '';
-          L.dot.setAttribute('cx', it.ax); L.dot.setAttribute('cy', it.ay);
-          L.dot.style.display = '';
+          var ex = Math.round(K.clamp(it.ax, L.x - L.mw / 2, L.x + L.mw / 2) * 2) / 2;
+          var ey = Math.round(K.clamp(it.ay, L.y - L.mh / 2, L.y + L.mh / 2) * 2) / 2;
+          var ax2 = Math.round(it.ax * 2) / 2, ay2 = Math.round(it.ay * 2) / 2;
+          var key = ex + ',' + ey + ',' + ax2 + ',' + ay2;
+          if (L._lnKey !== key) {
+            L._lnKey = key;
+            L.ln.setAttribute('x1', ex); L.ln.setAttribute('y1', ey);
+            L.ln.setAttribute('x2', ax2); L.ln.setAttribute('y2', ay2);
+            L.dot.setAttribute('cx', ax2); L.dot.setAttribute('cy', ay2);
+          }
+          setDisp(L.ln, '', L, '_lnDisp');
+          setDisp(L.dot, '', L, '_dotDisp');
         } else {
-          L.ln.style.display = 'none';
-          L.dot.style.display = 'none';
+          setDisp(L.ln, 'none', L, '_lnDisp');
+          setDisp(L.dot, 'none', L, '_dotDisp');
         }
       }
     });
   }
 
   /* How far each valve can close and open: stenosis limits opening, regurgitation prevents closure. */
+  var limitScratch = { mv: [0, 1], tv: [0, 1], ao: [0, 1], pv: [0, 1] };
   function valveLimits(mur) {
-    var L = { mv: [0, 1], tv: [0, 1], ao: [0, 1], pv: [0, 1] };
+    var L = limitScratch;
+    L.mv[0] = 0; L.mv[1] = 1; L.tv[0] = 0; L.tv[1] = 1;
+    L.ao[0] = 0; L.ao[1] = 1; L.pv[0] = 0; L.pv[1] = 1;
     if (mur === 'ms') L.mv[1] = 0.26;
     if (mur === 'mr') L.mv[0] = 0.4;
     if (mur === 'as') L.ao[1] = 0.3;
@@ -429,7 +454,15 @@ var Heart3D = (function () {
     if (!model || !mech) return;
     fit();
     var now = performance.now();
-    var dt = K.clamp(now - model.last, 0, 50);
+    /* Mechanics stay capped so a slow frame cannot make valves/flows jump;
+       the view transition uses wall-clock time (with a generous cap for a
+       backgrounded tab) so it still finishes in about 480ms on slow GPUs
+       instead of stretching to several seconds at low frame rates. */
+    var realDt = K.clamp(now - model.last, 0, 50);
+    var transDt = K.clamp(now - model.last, 0, 250);
+    /* Capture freezes valve, flow and conduction motion with the trace;
+       a view transition still runs so the user can inspect either side. */
+    var dt = mech.paused ? 0 : realDt;
     model.last = now;
 
     /* AV valves follow ventricular filling; semilunar valves open only while the ventricles eject.
@@ -455,23 +488,38 @@ var Heart3D = (function () {
     o.aoGate = mech.mur === 'as' ? 0.4 : mech.mur === 'hocm' ? 0.75 : 1;
     o.pvGate = mech.mur === 'ps' ? 0.4 : 1;
 
-    /* The scene's activation lights would stain the great vessels red; the tissue's own glow is enough. */
-    if (model.nodes.gl1) model.nodes.gl1.intensity = 0;
-    if (model.nodes.gl2) model.nodes.gl2.intensity = 0;
-
     var inCor = model.plane === 'cor';
-    if (model.trans) advanceTransition(dt);
+    if (model.trans) advanceTransition(transDt);
     if (inCor || model.trans) {
       HeartSection.update(mech, o, dt);
-      [model.nodes.sa, model.nodes.av].forEach(function (n) {
-        if (n && n.userData.rest) HeartExt.deformPoint(n.userData.rest, n.userData.w, mech, n.position);
-      });
+      if (model.nodes.sa && model.nodes.sa.userData.rest)
+        HeartExt.deformPoint(model.nodes.sa.userData.rest, model.nodes.sa.userData.w, mech, model.nodes.sa.position);
+      if (model.nodes.av && model.nodes.av.userData.rest)
+        HeartExt.deformPoint(model.nodes.av.userData.rest, model.nodes.av.userData.w, mech, model.nodes.av.position);
     }
     if ((!inCor || model.trans) && typeof HeartExt === 'object') HeartExt.update(mech);
     if (inCor && !model.trans && labelsOn) {
       model.root.updateMatrixWorld(true);
       placeLabels();
     }
+  }
+
+  /* Compile both views (and the clipped-external variant used during the
+     dissection transition) ahead of first use. */
+  function prewarm(renderer, scene, camera) {
+    if (!model || model.trans || !renderer || !renderer.compile || !scene || !camera) return;
+    if (!model.extMats) { model.extMats = collectMats(model.ext); model.secMats = collectMats(model.sec); }
+    var extVis = model.ext.visible, secVis = model.sec.visible;
+    model.ext.visible = true;
+    model.sec.visible = true;
+    try {
+      renderer.compile(scene, camera);
+      model.extMats.forEach(function (m) { m.clippingPlanes = [clipPlane]; m.clipShadows = true; m.needsUpdate = true; });
+      renderer.compile(scene, camera);
+    } catch (e) { /* pre-warming is an optimisation, never a requirement */ }
+    model.extMats.forEach(function (m) { m.clippingPlanes = []; m.needsUpdate = true; });
+    model.ext.visible = extVis;
+    model.sec.visible = secVis;
   }
 
   function stats() {
@@ -497,9 +545,9 @@ var Heart3D = (function () {
     setPlane: setPlane,
     setLabels: setLabels,
     labelsOn: function () { return labelsOn; },
-    setCutaway: function (on) { setPlane(on ? 'cor' : 'ext'); },
     plane: function () { return model ? model.plane : 'ext'; },
-    isCutaway: function () { return !!model && model.plane === 'cor'; },
+    transitioning: function () { return !!(model && model.trans); },
+    prewarm: prewarm,
     setCamera: function (cam) { viewCam = cam; },
     setFitDistance: function (z) { fitDist = z; },
     top: function () { return model && model.top ? model.top : 1.5; },

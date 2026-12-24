@@ -36,13 +36,14 @@ var HeartLight = (function () {
     var key = new THREE.DirectionalLight(0xffe9d2, 1.08);
     key.position.set(-2.0, 3.0, 3.6);
     key.castShadow = true;
-    var shadowSize = Math.min(window.innerWidth || 1024, window.innerHeight || 1024) < 560 ? 1024 : 2048;
+    /* The heart pane is a few hundred pixels across; a 2048 shadow map
+       mostly shaded texels nobody can see. */
+    var shadowSize = Math.min(window.innerWidth || 1024, window.innerHeight || 1024) < 560 ? 512 : 1024;
     key.shadow.mapSize.set(shadowSize, shadowSize);
     var cam = key.shadow.camera;
     cam.left = -2.5; cam.right = 2.5; cam.top = 2.7; cam.bottom = -2.7; cam.near = 0.5; cam.far = 12;
     key.shadow.bias = -0.0012;
     key.shadow.normalBias = 0.02;
-    key.shadow.radius = 4;
     scene.add(key);
 
     var fill = new THREE.DirectionalLight(0xc4d2ea, 0.24);
@@ -57,14 +58,6 @@ var HeartLight = (function () {
     rimR.position.set(3.2, 2.0, -2.8);
     scene.add(rimR);
 
-    /* Activation glow lights driven by the cardiac cycle (see animHeart). */
-    var gl1 = new THREE.PointLight(0xff2200, 0, 4.5);
-    gl1.position.set(0, 0, 0.2);
-    scene.add(gl1);
-    var gl2 = new THREE.PointLight(0xff6600, 0, 3.0);
-    gl2.position.set(0.3, -0.2, 0.1);
-    scene.add(gl2);
-    if (nodes) { nodes.gl1 = gl1; nodes.gl2 = gl2; }
     return { key: key, fill: fill, env: env };
   }
 

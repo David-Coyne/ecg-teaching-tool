@@ -10,7 +10,9 @@
 var HeartExt = (function () {
   'use strict';
   var K = HeartKit, PI = Math.PI, E = null;
-  var NT = 190, NTH = 150;
+  /* 150x120 keeps the silhouette smooth at pane size for roughly
+     two-thirds of the old vertex and triangle count. */
+  var NT = 150, NTH = 120;
 
   /* Long axis, apex to atrial roof. The apex points left, anterior and down. */
   var AXIS = [[0.64, -1.30, 0.20], [0.46, -0.95, 0.17], [0.28, -0.55, 0.12], [0.15, -0.18, 0.06],
@@ -182,16 +184,19 @@ var HeartExt = (function () {
     if (!GRID) buildGrid();
     var ft = K.clamp(t, 0, 1) * (NT - 1), j = Math.min(NT - 2, Math.floor(ft)), fj = ft - j;
     var th = ((theta % (2 * PI)) + 2 * PI) % (2 * PI), fi = th / (2 * PI) * NTH, i = Math.floor(fi) % NTH, fii = fi - Math.floor(fi);
-    function at(jj, ii, c) { return GRID.pos[(jj * (NTH + 1) + ii) * 3 + c]; }
-    var o = { x: 0, y: 0, z: 0, fat: 0 };
-    ['x', 'y', 'z'].forEach(function (nm, c) {
-      o[nm] = K.lerp(K.lerp(at(j, i, c), at(j, i + 1, c), fii), K.lerp(at(j + 1, i, c), at(j + 1, i + 1, c), fii), fj);
-    });
-    o.fat = K.lerp(K.lerp(GRID.fat[j * (NTH + 1) + i], GRID.fat[j * (NTH + 1) + i + 1], fii),
-                   K.lerp(GRID.fat[(j + 1) * (NTH + 1) + i], GRID.fat[(j + 1) * (NTH + 1) + i + 1], fii), fj);
+    var row = (NTH + 1) * 3, a = j * row + i * 3, b = a + 3, c = a + row, d = c + 3, P = GRID.pos;
+    var o = {
+      x: K.lerp(K.lerp(P[a], P[b], fii), K.lerp(P[c], P[d], fii), fj),
+      y: K.lerp(K.lerp(P[a + 1], P[b + 1], fii), K.lerp(P[c + 1], P[d + 1], fii), fj),
+      z: K.lerp(K.lerp(P[a + 2], P[b + 2], fii), K.lerp(P[c + 2], P[d + 2], fii), fj),
+      fat: 0
+    };
+    var fa = j * (NTH + 1) + i;
+    o.fat = K.lerp(K.lerp(GRID.fat[fa], GRID.fat[fa + 1], fii),
+                   K.lerp(GRID.fat[fa + NTH + 1], GRID.fat[fa + NTH + 2], fii), fj);
     /* Outward normal from grid neighbours. */
-    var e = 0.004, a = surfRaw(t, theta + e), b = surfRaw(t, theta - e), c2 = surfRaw(t + e, theta), d = surfRaw(t - e, theta);
-    var ux = a.x - b.x, uy = a.y - b.y, uz = a.z - b.z, vx = c2.x - d.x, vy = c2.y - d.y, vz = c2.z - d.z;
+    var e = 0.004, p1 = surfRaw(t, theta + e), p2 = surfRaw(t, theta - e), p3 = surfRaw(t + e, theta), p4 = surfRaw(t - e, theta);
+    var ux = p1.x - p2.x, uy = p1.y - p2.y, uz = p1.z - p2.z, vx = p3.x - p4.x, vy = p3.y - p4.y, vz = p3.z - p4.z;
     var nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
     var l = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
     /* Point away from the axis. */
@@ -204,18 +209,18 @@ var HeartExt = (function () {
   function surfRaw(t, theta) {
     var ft = K.clamp(t, 0, 1) * (NT - 1), j = Math.min(NT - 2, Math.floor(ft)), fj = ft - j;
     var th = ((theta % (2 * PI)) + 2 * PI) % (2 * PI), fi = th / (2 * PI) * NTH, i = Math.floor(fi) % NTH, fii = fi - Math.floor(fi);
-    function at(jj, ii, c) { return GRID.pos[(jj * (NTH + 1) + ii) * 3 + c]; }
-    var o = {};
-    ['x', 'y', 'z'].forEach(function (nm, c) {
-      o[nm] = K.lerp(K.lerp(at(j, i, c), at(j, i + 1, c), fii), K.lerp(at(j + 1, i, c), at(j + 1, i + 1, c), fii), fj);
-    });
-    return o;
+    var row = (NTH + 1) * 3, a = j * row + i * 3, b = a + 3, c = a + row, d = c + 3, P = GRID.pos;
+    return {
+      x: K.lerp(K.lerp(P[a], P[b], fii), K.lerp(P[c], P[d], fii), fj),
+      y: K.lerp(K.lerp(P[a + 1], P[b + 1], fii), K.lerp(P[c + 1], P[d + 1], fii), fj),
+      z: K.lerp(K.lerp(P[a + 2], P[b + 2], fii), K.lerp(P[c + 2], P[d + 2], fii), fj)
+    };
   }
 
   /* Deformation weights. The coronal warp is linear in (lv, rv, a, cpr), so each
      vertex stores its four basis displacements, extracted once from HeartSection. */
-  function weightsFor(x, y, z, t) {
-    var w = {};
+  function weightsFor(x, y, z, t, out) {
+    var w = out || {};
     HeartSection.setField({ lv: 1, rv: 0, a: 0, cpr: 0, quiverA: 0, quiverV: 0, simMs: 0 });
     HeartSection.warp(x, y); w.dlx = HeartSection.P.x - x; w.dly = HeartSection.P.y - y;
     HeartSection.setField({ lv: 0, rv: 1, a: 0, cpr: 0, quiverA: 0, quiverV: 0, simMs: 0 });
@@ -235,11 +240,6 @@ var HeartExt = (function () {
       w.tw = K.sm(0.1, -1.25, y);
     }
     return w;
-  }
-  /* Interpolated body weights at (t, theta), so surface vessels ride the wall exactly. */
-  function weightsAt(t, theta) {
-    var p = surfRaw(t, theta);
-    return weightsFor(p.x, p.y, p.z, t);
   }
 
   /* Warp Jacobian basis per vertex (body only), so normals can be transformed
@@ -262,11 +262,24 @@ var HeartExt = (function () {
   function registerSoft(mesh, opts) {
     opts = opts || {};
     var p = mesh.geometry.attributes.position, n = p.count;
+    p.setUsage(THREE.DynamicDrawUsage);
+    /* Rest-pose bounds are wrong once the wall moves; never cull these. */
+    mesh.frustumCulled = false;
     var rest = new Float32Array(p.array);
     var W = new Float32Array(n * 11);
+    /* Per-vertex phases for the organic wall wave and quiver, so the frame
+       loop needs no atan2 or repeated phase arithmetic. */
+    var phase = new Float32Array(n * 4);
+    var wScratch = {};
     for (var i = 0; i < n; i++) {
       var t = opts.tt ? opts.tt[i] : null;
-      var w = weightsFor(rest[i * 3], rest[i * 3 + 1], rest[i * 3 + 2], t);
+      var w = weightsFor(rest[i * 3], rest[i * 3 + 1], rest[i * 3 + 2], t, wScratch);
+      var rx = rest[i * 3], ry = rest[i * 3 + 1], rz = rest[i * 3 + 2];
+      var theta = Math.atan2(rz, rx - 0.1), pk = i * 4;
+      phase[pk] = ry * 5.2 + theta * 2.0 + Math.sin(theta * 3.0) * 0.7;
+      phase[pk + 1] = ry * 4.0 + theta * 1.5;
+      phase[pk + 2] = rx * 9 + ry * 6;
+      phase[pk + 3] = rx * 12 + ry * 8;
       var k = i * 11;
       W[k] = w.dlx; W[k + 1] = w.dly; W[k + 2] = w.drx; W[k + 3] = w.dry;
       W[k + 4] = w.dax; W[k + 5] = w.day; W[k + 6] = w.dcx; W[k + 7] = w.dcy;
@@ -274,6 +287,7 @@ var HeartExt = (function () {
     }
     mesh.userData.rest = rest;
     mesh.userData.W = W;
+    mesh.userData.phase = phase;
     mesh.userData.axis = opts.axis || null;
     mesh.userData.hold = opts.hold || null;
     mesh.userData.pulse = opts.pulse || 0;
@@ -284,6 +298,7 @@ var HeartExt = (function () {
         for (var b = 0; b < 16; b++) JB[i * 16 + b] = jb[b];
       }
       mesh.userData.JB = JB;
+      mesh.geometry.attributes.normal.setUsage(THREE.DynamicDrawUsage);
       mesh.userData.restN = new Float32Array(mesh.geometry.attributes.normal.array);
     }
     (opts.list || E.soft).push(mesh);
@@ -386,6 +401,7 @@ var HeartExt = (function () {
     var JB = mesh.userData.JB, restN = mesh.userData.restN;
     var na = JB ? mesh.geometry.attributes.normal.array : null;
     var slope = (TW1[0] - TW0[0]) / (TW1[1] - TW0[1]);
+    var phase = mesh.userData.phase, act = Math.max(lv, rv);
     for (var i = 0; i < pos.count; i++) {
       var i3 = i * 3;
       var x = rest[i3], y = rest[i3 + 1], z = rest[i3 + 2], k = i * 11;
@@ -400,22 +416,20 @@ var HeartExt = (function () {
       }
       var zs = 1 - zV * W[k + 8] - zA * W[k + 9];
       pz *= zs;
-      if (qv) pz += 0.02 * qv * W[k + 8] * Math.sin(t * 41 + x * 9 + y * 6);
-      if (qa) pz += 0.016 * qa * W[k + 9] * Math.sin(t * 49 + x * 12 + y * 8);
+      if (qv) pz += 0.02 * qv * W[k + 8] * Math.sin(t * 41 + phase[i * 4 + 2]);
+      if (qa) pz += 0.016 * qa * W[k + 9] * Math.sin(t * 49 + phase[i * 4 + 3]);
       /* Organic wall motion: a travelling, non-uniform thickening wave rather
          than a perfectly uniform squeeze. Amplitude is tiny (about a
          hundredth of a model unit) and phase varies around and along the
          wall, so the surface breathes unevenly as real myocardium does.
          Driven by activation itself, so it stays locked to the trace. */
-      var act = Math.max(lv, rv), aAct2 = a;
-      if (act > 0.01 || aAct2 > 0.01) {
-        var theta = Math.atan2(z, x - 0.1);
-        var wave = Math.sin(y * 5.2 - act * 3.1 + theta * 2.0 + Math.sin(theta * 3.0) * 0.7);
-        var bulge = (0.010 * act * W[k + 8] + 0.006 * aAct2 * W[k + 9]) * wave;
+      if (act > 0.01 || a > 0.01) {
+        var wave = Math.sin(phase[i * 4] - act * 3.1);
+        var bulge = (0.010 * act * W[k + 8] + 0.006 * a * W[k + 9]) * wave;
         var rdx = px - 0.1, rdz = pz, rl = Math.sqrt(rdx * rdx + rdz * rdz) || 1;
         px += rdx / rl * bulge;
         pz += rdz / rl * bulge;
-        py += 0.004 * act * W[k + 8] * Math.cos(y * 4.0 - act * 2.4 + theta * 1.5);
+        py += 0.004 * act * W[k + 8] * Math.cos(phase[i * 4 + 1] - act * 2.4);
       }
       var ax = TW0[0] + (py - TW0[1]) * slope, dx = px - ax;
       var ang = tw * W[k + 10], cs = Math.cos(ang), sn = Math.sin(ang);
@@ -445,17 +459,30 @@ var HeartExt = (function () {
   /* The per-frame deformation parameters, shared by the external heart and by
      internal structures the coronal stage registers with this system. */
   function mechParams(m) {
+    var src = E.paramSrc;
+    if (src && src.mech === m && src.simMs === (m.simMs || 0) &&
+        src.lv === (m.lv || 0) && src.rv === (m.rv || 0) && src.a === (m.a || 0) &&
+        src.cpr === (m.cpr || 0) && src.eject === (m.eject || 0) &&
+        src.stall === (m.stall || 0) && src.qv === (m.quiverV || 0) && src.qa === (m.quiverA || 0)) {
+      return E.params;
+    }
     var lv = m.lv || 0, rv = m.rv || 0, a = m.a || 0, v = 0.6 * lv + 0.4 * rv;
     var now = performance.now(), dt = K.clamp(now - E.last, 0, 50);
     E.last = now;
     E.press = Math.max((m.eject || 0) * (1 - (m.stall || 0)), E.press * Math.exp(-dt / 240));
-    return {
-      lv: lv, rv: rv, a: a, cpr: m.cpr || 0,
-      zV: 0.17 * v + 0.12 * (m.cpr || 0), zA: 0.16 * a - 0.04 * v,
-      /* Apical twist with a hint of elastic recoil as ejection pressure falls. */
-      tw: 0.30 * lv - 0.06 * rv + 0.035 * E.press,
-      qv: m.quiverV || 0, qa: m.quiverA || 0, t: (m.simMs || 0) * 0.001
+    if (!E.params) E.params = {};
+    var P = E.params;
+    P.lv = lv; P.rv = rv; P.a = a; P.cpr = m.cpr || 0;
+    P.zV = 0.17 * v + 0.12 * (m.cpr || 0);
+    P.zA = 0.16 * a - 0.04 * v;
+    /* Apical twist with a hint of elastic recoil as ejection pressure falls. */
+    P.tw = 0.30 * lv - 0.06 * rv + 0.035 * E.press;
+    P.qv = m.quiverV || 0; P.qa = m.quiverA || 0; P.t = (m.simMs || 0) * 0.001;
+    E.paramSrc = {
+      mech: m, simMs: m.simMs || 0, lv: lv, rv: rv, a: a, cpr: m.cpr || 0,
+      eject: m.eject || 0, stall: m.stall || 0, qv: P.qv, qa: P.qa
     };
+    return P;
   }
 
   function deformMeshes(list, m) {
@@ -503,7 +530,7 @@ var HeartExt = (function () {
     build: build, update: update, registerSoft: registerSoft,
     deformMeshes: deformMeshes, deformPoint: deformPoint,
     pointWeights: function (x, y, z, t) { return weightsFor(x, y, z, t); },
-    surfUV: surfUV, weightsAt: weightsAt, tGroove: tGroove,
+    surfUV: surfUV, tGroove: tGroove,
     ladTheta: ladTheta, pdaTheta: pdaTheta, fatAt: fatAt,
     landmarks: landmarks,
     frameAt: function (t) { return FRAMES[Math.round(K.clamp(t, 0, 1) * (NT - 1))]; }
