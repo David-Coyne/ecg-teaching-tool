@@ -9,16 +9,45 @@ var HeartKit = (function () {
   /* Hex colours are authored in sRGB; the renderer works in linear light. */
   function lin(hex) { return new THREE.Color(hex).convertSRGBToLinear(); }
 
-  function tissue(hex, rough, coat) {
-    return new THREE.MeshPhysicalMaterial({
+  /* Wet living tissue. The vendored Three r128 has no true subsurface
+     scattering, so a small shader term adds the familiar red wrap at grazing
+     angles: light appears to enter the surface, scatter, and leave through
+     nearby tissue instead of stopping at a hard plastic silhouette. The
+     fourth argument scales that effect (leaflets high, fat/vessels lower).
+     It is deliberately subtle and costs one pow() per tissue fragment. */
+  function tissue(hex, rough, coat, sss) {
+    var m = new THREE.MeshPhysicalMaterial({
       color: lin(hex),
       roughness: rough == null ? 0.5 : rough,
-      metalness: 0.02,
+      metalness: 0.0,
       clearcoat: coat == null ? 0.35 : coat,
-      clearcoatRoughness: 0.35,
+      clearcoatRoughness: 0.28,
+      envMapIntensity: 0.72,
       emissive: new THREE.Color(0x000000),
       emissiveIntensity: 0
     });
+    /* r128 takes sheen as a colour; a deep red sheen softens the terminator. */
+    m.sheen = lin(0x40120f);
+    if ('sheenRoughness' in m) m.sheenRoughness = 0.72;
+    var strength = sss == null ? 0.16 : sss;
+    if (strength > 0) {
+      m.onBeforeCompile = function (shader) {
+        shader.fragmentShader = shader.fragmentShader.replace(
+          '#include <emissivemap_fragment>',
+          '#include <emissivemap_fragment>\n' +
+          '{\n' +
+          '  vec3 heartViewDir = normalize(vViewPosition);\n' +
+          '  float heartWrap = pow(1.0 - clamp(dot(normal, heartViewDir), 0.0, 1.0), 2.35);\n' +
+          '  float heartBack = pow(clamp(dot(normal, normalize(vec3(-0.35, 0.55, -0.75))), 0.0, 1.0), 2.0);\n' +
+          '  vec3 heartScatter = diffuseColor.rgb * vec3(1.15, 0.30, 0.24);\n' +
+          '  totalEmissiveRadiance += heartScatter * (heartWrap * ' + strength.toFixed(3) +
+          ' + heartBack * ' + (strength * 0.20).toFixed(3) + ');\n' +
+          '}'
+        );
+      };
+      m.customProgramCacheKey = function () { return 'heart-tissue-' + strength.toFixed(3); };
+    }
+    return m;
   }
 
   function tube(pts, radius, segs, mat, radial) {
@@ -74,8 +103,15 @@ var HeartKit = (function () {
     this.curve = new THREE.CatmullRomCurve3(spec.pts.map(v3));
     this.n = spec.n;
     this.u = [];
-    var mat = new THREE.MeshBasicMaterial({ color: lin(spec.color) });
-    this.mesh = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 7, 6), mat, this.n);
+    /* Blood is not a neon basic material: a dark, glossy, slightly emissive
+       physical material keeps the teaching colour readable while giving each
+       streak a wet highlight and a shaded underside. */
+    var mat = new THREE.MeshPhysicalMaterial({
+      color: lin(spec.color), roughness: 0.24, metalness: 0,
+      clearcoat: 0.75, clearcoatRoughness: 0.18, envMapIntensity: 0.85,
+      emissive: lin(spec.color), emissiveIntensity: 0.16
+    });
+    this.mesh = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 9, 7), mat, this.n);
     this.mesh.frustumCulled = false;
     this.mesh.visible = false;
     parent.add(this.mesh);
@@ -109,7 +145,12 @@ var HeartKit = (function () {
       if (tan.lengthSq() < 1e-8) tan.set(0, 1, 0); else tan.normalize();
       this.dummy.position.copy(this.tmp);
       this.dummy.quaternion.setFromUnitVectors(this.up, tan);
-      this.dummy.scale.set(w * 1.15, (0.07 + Math.min(0.14, speed * 0.13)) * this.show, w * 1.15);
+      /* Deterministic per-streak variation: a current of blood, not identical beads. */
+      var vary = 0.78 + 0.38 * (0.5 + 0.5 * Math.sin(i * 12.9898));
+      var stretch = 0.82 + 0.42 * (0.5 + 0.5 * Math.cos(i * 7.233));
+      this.dummy.scale.set(w * 1.12 * vary,
+        (0.07 + Math.min(0.14, speed * 0.13)) * this.show * stretch,
+        w * 1.12 * (2 - vary) * 0.92);
       this.dummy.updateMatrix();
       this.mesh.setMatrixAt(i, this.dummy.matrix);
     }

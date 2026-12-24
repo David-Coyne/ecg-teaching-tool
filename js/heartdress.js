@@ -6,35 +6,30 @@ HeartExt.dress = function (g, H, E) {
   'use strict';
   var K = HeartKit, X = HeartExt, PI = Math.PI;
 
-  /* Vessel walls: pale, smooth and wet, with a faint longitudinal grain. */
-  function grainTex() {
-    var c = HeartTex.canvas(256, '#808080'), R = HeartTex.rng(31);
-    for (var i = 0; i < 700; i++) {
-      var x = R() * 256, y = R() * 256, len = 20 + R() * 60;
-      c.g.strokeStyle = HeartTex.grey(R() < 0.5 ? 168 : 92, 0.10 + R() * 0.12);
-      c.g.lineWidth = 0.8 + R() * 1.6;
-      c.g.beginPath(); c.g.moveTo(x, y); c.g.lineTo(x + (R() - 0.5) * 4, y + len); c.g.stroke();
+  /* Vessel walls: smooth, wet and faintly fibrous. Colours are living tissue
+     rather than diagram paint — aorta brick-red, pulmonary trunk mauve-grey,
+     venae cavae slate-blue — while staying instantly distinguishable. */
+  var wall = (typeof HeartTex === 'object' && HeartTex.vesselWall) ? HeartTex.vesselWall() : null;
+  function vessel(hex, rough, coat, sss) {
+    var m = K.tissue(hex, rough, coat, sss == null ? 0.13 : sss);
+    if (wall) {
+      m.bumpMap = wall.bump;
+      m.bumpScale = 0.006;
+      m.roughnessMap = wall.rough;
+      m.roughness = 1.0;
     }
-    var t = HeartTex.texture(c.c);
-    t.repeat.set(3, 1);
-    return t;
-  }
-  var grain = grainTex();
-  function vessel(hex, rough, coat) {
-    var m = K.tissue(hex, rough, coat);
-    m.bumpMap = grain;
-    m.bumpScale = 0.004;
+    m.envMapIntensity = 0.58;
     m.vertexColors = true;
     m.side = THREE.DoubleSide;
     return m;
   }
-  var aortic = vessel(0xa8453f, 0.34, 0.5);
-  var pulmA = vessel(0x7d5a74, 0.36, 0.45);
-  var venous = vessel(0x44539a, 0.38, 0.4);
-  var pulmV = vessel(0x9a3a3e, 0.36, 0.45);
-  var artery = vessel(0xb02a2e, 0.3, 0.6);
-  var vein = vessel(0x3a4a92, 0.34, 0.5);
-  var cord = vessel(0xd8c8a8, 0.55, 0.2);
+  var aortic = vessel(0x9c4a43, 0.34, 0.55);
+  var pulmA = vessel(0x7a5f74, 0.36, 0.5);
+  var venous = vessel(0x465579, 0.38, 0.45);
+  var pulmV = vessel(0x8f4448, 0.36, 0.5);
+  var artery = vessel(0x8f272d, 0.3, 0.65, 0.16);
+  var vein = vessel(0x3d4d7d, 0.34, 0.55, 0.12);
+  var cord = vessel(0xcdbb9c, 0.55, 0.2, 0.06);
 
   function taper(a, b) { return function (t) { return K.lerp(a, b, t); }; }
   function fixed() { return 0; }

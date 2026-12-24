@@ -343,8 +343,9 @@ var HeartSection = (function () {
   /* ---- Materials ---- */
   var MAT = {};
   function buildMaterials() {
-    var epi = K.tissue(0xffffff, 0.42, 0.45);
-    epi.clearcoatRoughness = 0.30;
+    var epi = K.tissue(0xffffff, 0.42, 0.52, 0.20);
+    epi.clearcoatRoughness = 0.24;
+    epi.envMapIntensity = 0.82;
     epi.sheen = K.lin(0x3d100e);
     if ('sheenRoughness' in epi) epi.sheenRoughness = 0.6;
     if (typeof HeartTex === 'object' && HeartTex.epicardium) {
@@ -352,44 +353,62 @@ var HeartSection = (function () {
         var q = HeartExt.surfUV(v, u * 2 * PI);
         return { fat: q.fat, rel: q.rel, fib: Math.atan2(K.lerp(-1.0, -0.12, K.sm(0.68, 0.80, v)), K.lerp(0.42, 1.0, K.sm(0.68, 0.80, v))), atr: K.sm(0.68, 0.80, v) };
       });
-      epi.map = tex.tint; epi.bumpMap = tex.bump; epi.bumpScale = 0.012;
+      epi.map = tex.tint; epi.bumpMap = tex.bump; epi.bumpScale = 0.016;
       if (tex.rough) { epi.roughnessMap = tex.rough; epi.roughness = 1.0; }
       if (tex.coat) epi.clearcoatRoughnessMap = tex.coat;
     } else epi.color.copy(K.lin(0x842226));
     MAT.epi = epi;
-    MAT.inner = K.tissue(0x57121a, 0.52, 0.22);
+    MAT.inner = K.tissue(0x4a1016, 0.5, 0.28, 0.22);
     MAT.inner.side = THREE.BackSide;
-    var cap = K.tissue(0xcccccc, 0.42, 0.4);
+    var cap = K.tissue(0xe8d8d2, 0.42, 0.46, 0.18);
     cap.vertexColors = true;
-    cap.clearcoatRoughness = 0.18;
+    cap.clearcoatRoughness = 0.22;
     if (typeof HeartTex === 'object' && HeartTex.cutFace) {
       var cut = HeartTex.cutFace();
-      cap.map = cut.tint; cap.bumpMap = cut.bump; cap.bumpScale = 0.007;
+      cap.map = cut.tint; cap.bumpMap = cut.bump; cap.bumpScale = 0.010;
+      if (cut.rough) { cap.roughnessMap = cut.rough; cap.roughness = 1.0; }
     }
     MAT.cap = cap;
-    MAT.endo = K.tissue(0xb98a84, 0.4, 0.5);
+    MAT.endo = K.tissue(0xd9b3aa, 0.4, 0.58, 0.24);
     MAT.endo.vertexColors = true;
-    MAT.leaflet = K.tissue(0xeed9bd, 0.3, 0.65);
+    MAT.endo.envMapIntensity = 0.78;
+    if (typeof HeartTex === 'object' && HeartTex.endocardium) {
+      var endoTex = HeartTex.endocardium();
+      MAT.endo.map = endoTex.tint;
+      MAT.endo.bumpMap = endoTex.bump;
+      MAT.endo.bumpScale = 0.014;
+      MAT.endo.roughnessMap = endoTex.rough;
+      MAT.endo.roughness = 1.0;
+    }
+    MAT.leaflet = K.tissue(0xe8d3b4, 0.28, 0.72, 0.42);
     MAT.leaflet.side = THREE.DoubleSide;
     MAT.leaflet.vertexColors = true;
     /* Semilunar cusps sit paler than AV leaflets so the three-cusp structure
        reads from straight front; vertex colours shade the commissures. */
-    MAT.cusp = K.tissue(0xf6e7c9, 0.26, 0.7);
+    MAT.cusp = K.tissue(0xf0dfc2, 0.24, 0.78, 0.48);
     MAT.cusp.side = THREE.DoubleSide;
     MAT.cusp.vertexColors = true;
-    MAT.pap = K.tissue(0xa33a42, 0.46, 0.38);
-    MAT.chord = K.tissue(0xf6ead8, 0.4, 0.3);
-    MAT.annulus = K.tissue(0xe6d3ae, 0.5, 0.25);
-    MAT.aortic = K.tissue(0xb8504a, 0.34, 0.5);
-    MAT.aorticIn = K.tissue(0x7c2e2c, 0.4, 0.35);
+    MAT.pap = K.tissue(0x8e3038, 0.44, 0.44, 0.24);
+    MAT.chord = K.tissue(0xead9c2, 0.36, 0.42, 0.30);
+    MAT.annulus = K.tissue(0xdcc39e, 0.48, 0.3, 0.16);
+    MAT.aortic = K.tissue(0x9c4a43, 0.34, 0.55, 0.15);
+    MAT.aorticIn = K.tissue(0x6e2a28, 0.38, 0.42, 0.20);
     MAT.aorticIn.side = THREE.BackSide;
-    MAT.pulmA = K.tissue(0x8a6884, 0.36, 0.45);
-    MAT.pulmAIn = K.tissue(0x5c4056, 0.42, 0.3);
+    MAT.pulmA = K.tissue(0x7a5f74, 0.36, 0.5, 0.14);
+    MAT.pulmAIn = K.tissue(0x4e3548, 0.4, 0.36, 0.18);
     MAT.pulmAIn.side = THREE.BackSide;
-    MAT.venous = K.tissue(0x4f62ad, 0.38, 0.4);
-    MAT.venousIn = K.tissue(0x2e3a70, 0.44, 0.3);
+    MAT.venous = K.tissue(0x465579, 0.38, 0.45, 0.12);
+    MAT.venousIn = K.tissue(0x2c3858, 0.42, 0.34, 0.16);
     MAT.venousIn.side = THREE.BackSide;
-    MAT.pulmV = K.tissue(0xa8454c, 0.36, 0.45);
+    MAT.pulmV = K.tissue(0x8f4448, 0.36, 0.5, 0.15);
+    if (typeof HeartTex === 'object' && HeartTex.vesselWall) {
+      var wall = HeartTex.vesselWall();
+      [MAT.aortic, MAT.aorticIn, MAT.pulmA, MAT.pulmAIn, MAT.venous, MAT.venousIn, MAT.pulmV].forEach(function (m) {
+        m.envMapIntensity = 0.58;
+        m.bumpMap = wall.bump; m.bumpScale = 0.006;
+        m.roughnessMap = wall.rough; m.roughness = 1.0;
+      });
+    }
     MAT.dark = new THREE.MeshBasicMaterial({ color: K.lin(0x0a0508) });
   }
 
@@ -481,7 +500,7 @@ var HeartSection = (function () {
   function buildCavities(g, H) {
     S.cav = {};
     S.cav.lv = buildCavity(g, H, {
-      axis: LV_AXIS, rings: 38, segs: 42, capStart: true, tint: [1.0, 0.90, 0.86],
+      axis: LV_AXIS, rings: 38, segs: 42, capStart: true, tint: [1.0, 0.84, 0.80],
       section: function (s, th) {
         var r = LV_RAD(s), du = r[0] * Math.cos(th), dv = r[1] * Math.sin(th);
         if (du < 0) du *= 1 - 0.18 * (-du / r[0]); /* septal flattening */
@@ -491,7 +510,7 @@ var HeartSection = (function () {
     });
     S.cav.lvot = buildCavity(g, H, {
       axis: [[0.34, -0.05, 0.03], [0.18, 0.18, 0.05], [0.05, 0.36, 0.06], [-0.02, 0.48, 0.06]],
-      rings: 18, segs: 34, tint: [1.0, 0.90, 0.86],
+      rings: 18, segs: 34, tint: [1.0, 0.84, 0.80],
       section: (function () {
         var R = radKeys([[0, 0.24, 0.21], [0.4, 0.20, 0.18], [0.75, 0.175, 0.16], [1, 0.165, 0.155]]);
         return function (s, th) { var r = R(s); return [r[0] * Math.cos(th), r[1] * Math.sin(th)]; };
@@ -499,7 +518,7 @@ var HeartSection = (function () {
     });
     S.cav.rv = buildCavity(g, H, {
       axis: [[-0.30, 0.18, 0.14], [-0.37, -0.22, 0.25], [-0.24, -0.62, 0.30], [0.02, -0.90, 0.27], [0.00, -0.48, 0.35], [0.02, 0.02, 0.38], [0.08, 0.42, 0.32]],
-      rings: 46, segs: 42, tint: [0.86, 0.90, 1.0],
+      rings: 46, segs: 42, tint: [0.80, 0.84, 0.96],
       section: (function () {
         var R = radKeys([[0, 0.30, 0.24], [0.18, 0.31, 0.26], [0.38, 0.27, 0.24], [0.52, 0.16, 0.15], [0.66, 0.20, 0.18], [0.82, 0.19, 0.17], [1, 0.155, 0.145]]);
         return function (s, th) {
@@ -535,7 +554,7 @@ var HeartSection = (function () {
     });
     S.cav.la = buildCavity(g, H, {
       axis: [[0.32, 0.24, 0.00], [0.27, 0.40, -0.09], [0.20, 0.58, -0.20], [0.16, 0.72, -0.27], [0.15, 0.82, -0.30]],
-      rings: 26, segs: 38, capEnd: true, tint: [1.0, 0.90, 0.86],
+      rings: 26, segs: 38, capEnd: true, tint: [1.0, 0.84, 0.80],
       section: (function () {
         var R = radKeys([[0, 0.29, 0.24], [0.3, 0.33, 0.29], [0.6, 0.34, 0.30], [0.85, 0.26, 0.23], [1, 0.03, 0.03]]);
         return function (s, th) { var r = R(s); return [r[0] * Math.cos(th), r[1] * Math.sin(th)]; };
@@ -543,7 +562,7 @@ var HeartSection = (function () {
     });
     S.cav.ra = buildCavity(g, H, {
       axis: [[-0.30, 0.18, 0.14], [-0.39, 0.33, 0.05], [-0.47, 0.52, -0.02], [-0.53, 0.68, -0.04], [-0.57, 0.80, -0.05]],
-      rings: 26, segs: 38, capEnd: true, tint: [0.86, 0.90, 1.0],
+      rings: 26, segs: 38, capEnd: true, tint: [0.80, 0.84, 0.96],
       section: (function () {
         var R = radKeys([[0, 0.30, 0.24], [0.3, 0.32, 0.27], [0.6, 0.33, 0.29], [0.85, 0.27, 0.24], [1, 0.04, 0.04]]);
         return function (s, th) {
@@ -553,11 +572,6 @@ var HeartSection = (function () {
         };
       })()
     });
-    if (HeartSection.trabBump) {
-      var tb = HeartSection.trabBump();
-      MAT.endo.bumpMap = tb;
-      MAT.endo.bumpScale = 0.02;
-    }
   }
 
   /* Signed field of a lofted cavity: negative inside. */
@@ -583,10 +597,10 @@ var HeartSection = (function () {
 
   /* Vessel lumens that cross the cut, for cap holes. */
   var LUMENS = [
-    { pts: [[-0.02, 0.48, 0.06], [-0.08, 0.78, 0.03], [-0.15, 1.18, -0.01], [-0.13, 1.48, -0.10], [0.06, 1.66, -0.28], [0.30, 1.62, -0.48], [0.43, 1.32, -0.62], [0.46, 0.80, -0.72], [0.45, 0.10, -0.77]], r: 0.185, hex: 0xa8453f },
-    { pts: [[0.08, 0.42, 0.32], [0.06, 0.60, 0.33], [0.09, 0.85, 0.26], [0.20, 1.04, 0.14], [0.28, 1.12, 0.05]], r: 0.15, hex: 0x7d5a74 },
-    { pts: [[-0.66, 0.52, -0.10], [-0.69, 1.05, -0.08], [-0.69, 1.55, -0.06], [-0.67, 2.0, -0.05]], r: 0.145, hex: 0x44539a },
-    { pts: [[-0.66, 0.16, -0.26], [-0.80, -0.35, -0.38], [-0.89, -0.92, -0.43], [-0.92, -1.45, -0.45]], r: 0.15, hex: 0x44539a }
+    { pts: [[-0.02, 0.48, 0.06], [-0.08, 0.78, 0.03], [-0.15, 1.18, -0.01], [-0.13, 1.48, -0.10], [0.06, 1.66, -0.28], [0.30, 1.62, -0.48], [0.43, 1.32, -0.62], [0.46, 0.80, -0.72], [0.45, 0.10, -0.77]], r: 0.185, hex: 0x9c4a43 },
+    { pts: [[0.08, 0.42, 0.32], [0.06, 0.60, 0.33], [0.09, 0.85, 0.26], [0.20, 1.04, 0.14], [0.28, 1.12, 0.05]], r: 0.15, hex: 0x7a5f74 },
+    { pts: [[-0.66, 0.52, -0.10], [-0.69, 1.05, -0.08], [-0.69, 1.55, -0.06], [-0.67, 2.0, -0.05]], r: 0.145, hex: 0x465579 },
+    { pts: [[-0.66, 0.16, -0.26], [-0.80, -0.35, -0.38], [-0.89, -0.92, -0.43], [-0.92, -1.45, -0.45]], r: 0.15, hex: 0x465579 }
   ];
   function lumenField(x, y, z) {
     var best = Infinity, hex = 0;
@@ -679,7 +693,7 @@ var HeartSection = (function () {
     }
     /* Paint: ventricular muscle, paler atrial muscle, fibrous skeleton at the
        annuli, epicardial fat in the grooves, vessel wall at lumen rims. */
-    var muscle = K.lin(0x7e2129), atrial = K.lin(0x9a4044), fib = K.lin(0xc4a088), fatC = K.lin(0xd8b877), c = new THREE.Color();
+    var muscle = K.lin(0x6e1d24), atrial = K.lin(0x8a383e), fib = K.lin(0xb89478), fatC = K.lin(0xc9a86a), c = new THREE.Color();
     var annuli = [LM.mitral, LM.tricuspid, LM.aortic, LM.pulmonary];
     for (i = 0; i < pos.length / 3; i++) {
       var x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2];
@@ -794,6 +808,9 @@ var HeartSection = (function () {
   }
 
   var _H = new THREE.Vector3(), _Fc = new THREE.Vector3(), _Fo = new THREE.Vector3(), _rd = new THREE.Vector3(), _pc = new THREE.Vector3(), _po = new THREE.Vector3(), _tv2 = new THREE.Vector3();
+  /* Leaflet flutter state, set per valve in poseValves: amplitude follows how
+     fast the valve is moving and how much flow is crossing it. */
+  var flutterAmp = 0, flutterPhase = 0;
   /* Pose one AV leaflet. def: {th0, th1, len, coapt:'line'|'centre'} */
   function poseAVLeaflet(L, F, def, open) {
     var ease = open * open * (3 - 2 * open);
@@ -828,6 +845,11 @@ var HeartSection = (function () {
         L.pos[k] = K.lerp(_pc.x, _po.x, w);
         L.pos[k + 1] = K.lerp(_pc.y, _po.y, w);
         L.pos[k + 2] = K.lerp(_pc.z, _po.z, w);
+        if (flutterAmp > 0.01) {
+          var fl = Math.sin(flutterPhase * 47 + u * 9 + v * 5) * 0.006 * flutterAmp *
+                   Math.sin(PI * u) * 4 * v * (1 - v);
+          L.pos[k] += F.dUp.x * fl; L.pos[k + 1] += F.dUp.y * fl; L.pos[k + 2] += F.dUp.z * fl;
+        }
       }
     }
     L.mesh.geometry.attributes.position.needsUpdate = true;
@@ -861,6 +883,11 @@ var HeartSection = (function () {
         L.pos[k] = K.lerp(_pc.x, _po.x, w);
         L.pos[k + 1] = K.lerp(_pc.y, _po.y, w);
         L.pos[k + 2] = K.lerp(_pc.z, _po.z, w);
+        if (flutterAmp > 0.01) {
+          var fl2 = Math.sin(flutterPhase * 53 + u * 7 + v * 6) * 0.005 * flutterAmp *
+                    Math.sin(PI * u) * 4 * v * (1 - v);
+          L.pos[k] += _rd.x * fl2; L.pos[k + 1] += _rd.y * fl2; L.pos[k + 2] += _rd.z * fl2;
+        }
       }
     }
     L.mesh.geometry.attributes.position.needsUpdate = true;
@@ -1067,19 +1094,30 @@ var HeartSection = (function () {
   function poseValves(m, open, dt) {
     var V = S.valves;
     function approach(v, target) {
+      var prev = v.openSm;
       var rate = target < v.openSm ? dt * 0.035 : dt * 0.013;
       v.openSm += K.clamp(target - v.openSm, -rate, rate);
+      /* Flutter: strongest while the leaflets are travelling or flow is
+         crossing a partly-open valve; still when fully open or shut. */
+      var speed = dt > 0 ? Math.abs(v.openSm - prev) / (dt / 1000) : 0;
+      var flow = 4 * target * (1 - target);
+      v.flutter = K.clamp(speed * 0.022 + flow * 0.38, 0, 1);
       return v.openSm;
     }
+    flutterPhase = (m.simMs || 0) * 0.001;
     deformFrame(V.mv.frame, m, 1 - 0.10 * (m.lv || 0));
     deformFrame(V.tv.frame, m, 1 - 0.08 * (m.rv || 0));
     deformFrame(V.ao.frame, m, 1);
     deformFrame(V.pv.frame, m, 1);
     var om = approach(V.mv, open.mv), ot = approach(V.tv, open.tv);
     var oa = approach(V.ao, open.ao), op = approach(V.pv, open.pv);
+    flutterAmp = V.mv.flutter || 0;
     V.mv.leaflets.forEach(function (lf) { poseAVLeaflet(lf.geo, V.mv.frame, lf, om); });
+    flutterAmp = V.tv.flutter || 0;
     V.tv.leaflets.forEach(function (lf) { poseAVLeaflet(lf.geo, V.tv.frame, lf, ot); });
+    flutterAmp = V.ao.flutter || 0;
     V.ao.cusps.forEach(function (cu) { poseCusp(cu.geo, V.ao.frame, { phi: cu.phi, h: V.ao.h, rAnn: V.ao.rAnn, rSin: V.ao.rSin }, oa); });
+    flutterAmp = V.pv.flutter || 0;
     V.pv.cusps.forEach(function (cu) { poseCusp(cu.geo, V.pv.frame, { phi: cu.phi, h: V.pv.h, rAnn: V.pv.rAnn, rSin: V.pv.rSin }, op); });
     /* Chordae from deformed papillary tips to leaflet points. */
     for (var i = 0; i < S.chordList.length; i++) {
@@ -1135,7 +1173,7 @@ var HeartSection = (function () {
   }
 
   /* ---- Blood flow ---- */
-  var BLUE = 0x4f8ff7, RED = 0xff3b4e;
+  var BLUE = 0x3f66b8, RED = 0xc22430;
   function buildFlows(g, H) {
     var specs = [
       { id: 'svc', kind: 'venous', color: BLUE, n: 10, pts: [[-0.67, 1.95, -0.05], [-0.66, 1.30, -0.05], [-0.60, 0.85, -0.04], [-0.50, 0.55, -0.04]] },

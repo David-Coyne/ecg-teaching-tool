@@ -323,8 +323,9 @@ var HeartExt = (function () {
     geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     geo.setIndex(idx);
     /* Wet epicardium: glossy serous coat over muscle and fat (maps painted in js/heartskin.js). */
-    var mat = K.tissue(0xffffff, 0.42, 0.45);
-    mat.clearcoatRoughness = 0.30;
+    var mat = K.tissue(0xffffff, 0.42, 0.52, 0.20);
+    mat.clearcoatRoughness = 0.24;
+    mat.envMapIntensity = 0.82;
     /* The vendored Three (r128) takes sheen as a colour, not an intensity. */
     mat.sheen = K.lin(0x3d100e);
     if ('sheenRoughness' in mat) mat.sheenRoughness = 0.6;
@@ -335,7 +336,7 @@ var HeartExt = (function () {
       });
       mat.map = tex.tint;
       mat.bumpMap = tex.bump;
-      mat.bumpScale = 0.012;
+      mat.bumpScale = 0.016;
       if (tex.rough) { mat.roughnessMap = tex.rough; mat.roughness = 1.0; }
       if (tex.coat) mat.clearcoatRoughnessMap = tex.coat;
     } else mat.color.copy(K.lin(0x842226));
@@ -401,6 +402,21 @@ var HeartExt = (function () {
       pz *= zs;
       if (qv) pz += 0.02 * qv * W[k + 8] * Math.sin(t * 41 + x * 9 + y * 6);
       if (qa) pz += 0.016 * qa * W[k + 9] * Math.sin(t * 49 + x * 12 + y * 8);
+      /* Organic wall motion: a travelling, non-uniform thickening wave rather
+         than a perfectly uniform squeeze. Amplitude is tiny (about a
+         hundredth of a model unit) and phase varies around and along the
+         wall, so the surface breathes unevenly as real myocardium does.
+         Driven by activation itself, so it stays locked to the trace. */
+      var act = Math.max(lv, rv), aAct2 = a;
+      if (act > 0.01 || aAct2 > 0.01) {
+        var theta = Math.atan2(z, x - 0.1);
+        var wave = Math.sin(y * 5.2 - act * 3.1 + theta * 2.0 + Math.sin(theta * 3.0) * 0.7);
+        var bulge = (0.010 * act * W[k + 8] + 0.006 * aAct2 * W[k + 9]) * wave;
+        var rdx = px - 0.1, rdz = pz, rl = Math.sqrt(rdx * rdx + rdz * rdz) || 1;
+        px += rdx / rl * bulge;
+        pz += rdz / rl * bulge;
+        py += 0.004 * act * W[k + 8] * Math.cos(y * 4.0 - act * 2.4 + theta * 1.5);
+      }
       var ax = TW0[0] + (py - TW0[1]) * slope, dx = px - ax;
       var ang = tw * W[k + 10], cs = Math.cos(ang), sn = Math.sin(ang);
       pa[i3] = ax + dx * cs - pz * sn;
@@ -435,7 +451,9 @@ var HeartExt = (function () {
     E.press = Math.max((m.eject || 0) * (1 - (m.stall || 0)), E.press * Math.exp(-dt / 240));
     return {
       lv: lv, rv: rv, a: a, cpr: m.cpr || 0,
-      zV: 0.17 * v + 0.12 * (m.cpr || 0), zA: 0.16 * a - 0.04 * v, tw: 0.28 * lv - 0.06 * rv,
+      zV: 0.17 * v + 0.12 * (m.cpr || 0), zA: 0.16 * a - 0.04 * v,
+      /* Apical twist with a hint of elastic recoil as ejection pressure falls. */
+      tw: 0.30 * lv - 0.06 * rv + 0.035 * E.press,
       qv: m.quiverV || 0, qa: m.quiverA || 0, t: (m.simMs || 0) * 0.001
     };
   }

@@ -69,7 +69,7 @@ body{display:flex;flex-direction:column}
 .lp-split:before{content:'';position:absolute;top:50%;left:2px;width:3px;height:42px;transform:translateY(-50%);border-radius:2px;background:rgba(255,255,255,.28)}
 .lp-split:hover:before,.lp-split.drag:before{background:#00ff88}
 .lp-split:focus-visible{outline:2px solid #00ff88;outline-offset:-2px}
-.hwrap{flex:1;min-height:0;position:relative;overflow:hidden;background:#020408;contain:strict;padding:0 12px;touch-action:none;-webkit-user-select:none;user-select:none}
+.hwrap{flex:1;min-height:0;position:relative;overflow:hidden;background:radial-gradient(ellipse 90% 72% at 50% 38%,#1a2432 0%,#0d1420 46%,#05080f 78%,#020408 100%);contain:strict;padding:0 12px;touch-action:none;-webkit-user-select:none;user-select:none}
 #hc{display:block;width:100%;height:100%;max-width:100%;max-height:100%;cursor:grab;touch-action:none}
 .horbit{position:absolute;inset:0;z-index:6;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #hc:active,.horbit:active{cursor:grabbing}
@@ -1352,16 +1352,16 @@ function initHeart(){
   var wrap=document.getElementById('hwrap'),cv=document.getElementById('hc');
   if(!wrap||!cv)return;
   var sz=heartViewSize();
-  hSc=new THREE.Scene();hSc.background=new THREE.Color(0x020408);
+  hSc=new THREE.Scene();hSc.background=null;
   hCam=new THREE.PerspectiveCamera(40,sz.w/sz.h,0.05,50);
   var hv=loadHeartView();
   hRX=hv.rx;hRY=hv.ry;hZoom=hv.zoom||1;
   hCam.position.set(0,hv.camY,HEART_HOME.camZ);
   applyCamZ();
-  hRen=new THREE.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'});
-  hRen.setSize(sz.w,sz.h,false);hRen.setPixelRatio(Math.min(window.devicePixelRatio,2));
+  hRen=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true,powerPreference:'high-performance'});
+  hRen.setSize(sz.w,sz.h,false);hRen.setPixelRatio(Math.min(window.devicePixelRatio||1,1.75));hRen.setClearColor(0x000000,0);
   hRen.shadowMap.enabled=true;hRen.shadowMap.type=THREE.PCFSoftShadowMap;
-  hRen.toneMapping=THREE.ACESFilmicToneMapping;hRen.toneMappingExposure=1.15;
+  hRen.toneMapping=THREE.ACESFilmicToneMapping;hRen.toneMappingExposure=1.08;
   hRen.outputEncoding=THREE.sRGBEncoding;
   hRen.localClippingEnabled=true;
   hClip=new THREE.Plane(new THREE.Vector3(0,-1,0),0.08);
@@ -1634,12 +1634,10 @@ function tickFx(now){
   if(!fx.active)return;
   if(fx.flash>0){
     fx.flash*=0.84;
-    if(hSc)hSc.background.setRGB(fx.flash,fx.flash,Math.min(1,fx.flash+0.04));
     var fl=document.getElementById('txFlash');
     if(fl)fl.style.opacity=String(Math.min(1,fx.flash));
     if(fx.flash<0.02){
       fx.flash=0;
-      if(hSc)hSc.background.setHex(0x020408);
       if(fl)fl.style.opacity='0';
     }
   }
@@ -1740,7 +1738,7 @@ function animHeart(eff,ctx){
   hGrp.position.set(fx.flash>0.25?(Math.random()-0.5)*0.08*fx.flash:0,-0.07*cprSq,0);
   hGrp.rotation.y=hRY;
   hGrp.rotation.x=hRX+(fx.flash>0.2?fx.flash*0.04:0);
-  var em=vAct*0.2,hex=vAct>0.45?0x220000:0x000000;
+  var em=vAct*0.10,hex=vAct>0.45?0x1a0000:0x000000;
   if(fx.pace&&vAct>0.12){em=0.48;hex=0x003366;}
   if(still){em=0.03;hex=0x000000;}
   if(fx.tint>0.4){hex=0x180000;em=Math.max(em,0.16);}

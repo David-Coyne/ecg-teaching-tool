@@ -15,11 +15,11 @@ var HeartLight = (function () {
   function reflections(renderer) {
     if (!THREE.PMREMGenerator) return null;
     var room = new THREE.Scene();
-    room.add(new THREE.Mesh(new THREE.BoxGeometry(30, 30, 30), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.035, 0.04, 0.055), side: THREE.BackSide })));
-    panel(room, new THREE.Color(9, 8.2, 7.2), 7, 5, [-6, 8, 8]);
-    panel(room, new THREE.Color(2.4, 3.0, 4.2), 5, 9, [11, 1, 5]);
-    panel(room, new THREE.Color(3.2, 3.4, 4.0), 12, 3, [0, 6, -11]);
-    panel(room, new THREE.Color(1.6, 1.0, 0.9), 10, 4, [0, -10, 3]);
+    room.add(new THREE.Mesh(new THREE.BoxGeometry(30, 30, 30), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.030, 0.036, 0.048), side: THREE.BackSide })));
+    panel(room, new THREE.Color(7.5, 6.8, 5.9), 7, 5, [-6, 8, 8]);
+    panel(room, new THREE.Color(1.7, 2.1, 3.0), 5, 9, [11, 1, 5]);
+    panel(room, new THREE.Color(2.5, 2.7, 3.2), 12, 3, [0, 6, -11]);
+    panel(room, new THREE.Color(1.25, 0.82, 0.72), 10, 4, [0, -10, 3]);
     var gen = new THREE.PMREMGenerator(renderer);
     var env = gen.fromScene(room, 0.03).texture;
     gen.dispose();
@@ -31,28 +31,29 @@ var HeartLight = (function () {
     try { env = reflections(renderer); } catch (e) { env = null; }
     if (env) scene.environment = env;
 
-    scene.add(new THREE.HemisphereLight(0xfff1ea, 0x2a1418, env ? 0.2 : 0.42));
+    scene.add(new THREE.HemisphereLight(0xfff1ea, 0x241216, env ? 0.16 : 0.38));
 
-    var key = new THREE.DirectionalLight(0xffecd8, 1.0);
+    var key = new THREE.DirectionalLight(0xffe9d2, 1.08);
     key.position.set(-2.0, 3.0, 3.6);
     key.castShadow = true;
-    key.shadow.mapSize.set(2048, 2048);
+    var shadowSize = Math.min(window.innerWidth || 1024, window.innerHeight || 1024) < 560 ? 1024 : 2048;
+    key.shadow.mapSize.set(shadowSize, shadowSize);
     var cam = key.shadow.camera;
     cam.left = -2.5; cam.right = 2.5; cam.top = 2.7; cam.bottom = -2.7; cam.near = 0.5; cam.far = 12;
     key.shadow.bias = -0.0012;
     key.shadow.normalBias = 0.02;
-    key.shadow.radius = 3;
+    key.shadow.radius = 4;
     scene.add(key);
 
-    var fill = new THREE.DirectionalLight(0xbfd0f4, 0.3);
+    var fill = new THREE.DirectionalLight(0xc4d2ea, 0.24);
     fill.position.set(3.0, 0.2, 2.2);
     scene.add(fill);
 
     /* Two rims, behind and to either side, so both borders of the heart catch an edge of light. */
-    var rimL = new THREE.DirectionalLight(0xdfe8ff, 0.55);
+    var rimL = new THREE.DirectionalLight(0xdfe8ff, 0.46);
     rimL.position.set(-3.2, 1.4, -2.6);
     scene.add(rimL);
-    var rimR = new THREE.DirectionalLight(0xffd8c8, 0.4);
+    var rimR = new THREE.DirectionalLight(0xffd8c8, 0.34);
     rimR.position.set(3.2, 2.0, -2.8);
     scene.add(rimR);
 

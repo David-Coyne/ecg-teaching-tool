@@ -30,11 +30,11 @@
 
   HeartSection.detail = function (g, S, X) {
     var H = X.H, MAT = X.MAT;
-    var trabMat = K.tissue(0xc98d84, 0.5, 0.5);
-    var paleMat = K.tissue(0xcfa79c, 0.45, 0.6);
-    var fatMat = new THREE.MeshStandardMaterial({ color: K.lin(0xd8b877), roughness: 0.9 });
-    var artMat = K.tissue(0xa8453f, 0.5, 0.35);
-    var veinMat = K.tissue(0x44539a, 0.5, 0.35);
+    var trabMat = K.tissue(0xb57a72, 0.48, 0.55, 0.26);
+    var paleMat = K.tissue(0xc79b90, 0.42, 0.62, 0.30);
+    var fatMat = K.tissue(0xc9a86a, 0.82, 0.12, 0.08);
+    var artMat = K.tissue(0x8f3a36, 0.46, 0.42, 0.16);
+    var veinMat = K.tissue(0x3d4d7d, 0.46, 0.42, 0.14);
 
     function inward(L, s, th, amt) {
       var p = X.loftPoint(L, s, th);
