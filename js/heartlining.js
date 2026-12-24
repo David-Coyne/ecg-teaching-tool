@@ -6,9 +6,9 @@
   /* Trabeculated parts of each ventricle. The outflow tracts and the upper septum stay smooth. */
   var ZONES = [
     { poly: [[0.82, 0.0], [0.86, -0.3], [0.8, -0.75], [0.66, -1.1], [0.48, -0.95], [0.28, -0.55], [0.22, -0.3], [0.48, -0.12]],
-      apex: [0.64, -1.05], base: [0.58, -0.08], width: 0.58, count: 240, coarse: false, amp: 0.012, wave: 0.075 },
+      apex: [0.64, -1.05], base: [0.58, -0.08], width: 0.58, count: 300, coarse: false, amp: 0.016, wave: 0.07 },
     { poly: [[-0.9, 0.04], [-0.91, -0.1], [-0.78, -0.48], [-0.44, -0.83], [-0.05, -1.04], [0.31, -0.93], [0.1, -0.55], [-0.01, -0.3], [-0.3, -0.06], [-0.62, 0.04]],
-      apex: [0.1, -0.95], base: [-0.56, -0.02], width: 0.95, count: 380, coarse: true, amp: 0.018, wave: 0.095 }
+      apex: [0.1, -0.95], base: [-0.56, -0.02], width: 0.95, count: 460, coarse: true, amp: 0.024, wave: 0.09 }
   ];
   var BOX = [-1.15, -1.4, 1.2, 0.95];
 
@@ -73,8 +73,10 @@
       tex.offset.set(-BOX[0] / w, -BOX[1] / h);
       ctx.plates.forEach(function (p) {
         p.material.bumpMap = tex;
-        p.material.bumpScale = 0.032;
-        p.material.roughness = 0.42;
+        p.material.bumpScale = 0.042;
+        p.material.roughness = 0.34;
+        p.material.clearcoat = 0.4;
+        p.material.clearcoatRoughness = 0.22;
       });
     }
 

@@ -61,21 +61,101 @@ var HeartTex = (function () {
     return texture(bump.c);
   }
 
-  /* Cut myocardium: pale fibrous grain running across the wall, drawn once and mapped by position. */
+  /* Cut myocardium: moist fibrous grain, circumferential bundles and fine radial streaks. */
   function cutFace() {
-    var N = 512, R = rng(3), tint = canvas(N, '#f2e4e0'), bump = canvas(N, '#808080'), i;
-    for (i = 0; i < 1400; i++) {
-      var x = R() * N, y = R() * N, len = 18 + R() * 50, ang = -0.7 + (R() - 0.5) * 0.5;
-      var dark = R() < 0.55;
-      tint.g.strokeStyle = dark ? 'rgba(120,40,46,' + (0.08 + R() * 0.12) + ')' : 'rgba(255,236,230,' + (0.1 + R() * 0.12) + ')';
-      tint.g.lineWidth = 1 + R() * 2.2;
+    var N = 512, R = rng(3), tint = canvas(N, '#e7d2cc'), bump = canvas(N, '#808080'), rough = canvas(N, '#8a8a8a'), i;
+    for (i = 0; i < 2200; i++) {
+      var x = R() * N, y = R() * N, len = 14 + R() * 62, ang = -0.72 + (R() - 0.5) * 0.42;
+      var dark = R() < 0.58;
+      tint.g.strokeStyle = dark ? 'rgba(96,28,34,' + (0.1 + R() * 0.16) + ')' : 'rgba(255,228,220,' + (0.08 + R() * 0.14) + ')';
+      tint.g.lineWidth = 0.8 + R() * 2.4;
       tint.g.beginPath(); tint.g.moveTo(x, y); tint.g.lineTo(x + Math.cos(ang) * len, y + Math.sin(ang) * len); tint.g.stroke();
-      bump.g.strokeStyle = grey(dark ? 70 : 190, 0.25);
-      bump.g.lineWidth = 1 + R() * 1.6;
+      bump.g.strokeStyle = grey(dark ? 62 : 198, 0.28);
+      bump.g.lineWidth = 0.8 + R() * 1.8;
       bump.g.beginPath(); bump.g.moveTo(x, y); bump.g.lineTo(x + Math.cos(ang) * len, y + Math.sin(ang) * len); bump.g.stroke();
+      rough.g.strokeStyle = grey(dark ? 150 : 90, 0.18);
+      rough.g.lineWidth = 1 + R() * 2;
+      rough.g.beginPath(); rough.g.moveTo(x, y); rough.g.lineTo(x + Math.cos(ang) * len, y + Math.sin(ang) * len); rough.g.stroke();
+    }
+    /* Broader fibre bundles, so the cut face is not a uniform hatch. */
+    for (i = 0; i < 180; i++) {
+      var bx = R() * N, by = R() * N, bang = -0.55 + (R() - 0.5) * 0.3, bl = 40 + R() * 90;
+      tint.g.strokeStyle = 'rgba(140,52,56,' + (0.06 + R() * 0.08) + ')';
+      tint.g.lineWidth = 4 + R() * 7;
+      tint.g.beginPath(); tint.g.moveTo(bx, by); tint.g.lineTo(bx + Math.cos(bang) * bl, by + Math.sin(bang) * bl); tint.g.stroke();
+    }
+    return { tint: texture(tint.c, true), bump: texture(bump.c), rough: texture(rough.c), normal: normalFrom(bump.c, 1.8) };
+  }
+
+  /* Vessel wall: longitudinal elastic fibres, faint and wrapping in u. */
+  function vessel(kind) {
+    var N = 256, R = rng(kind === 'aorta' ? 11 : kind === 'pulm' ? 13 : kind === 'vein' ? 17 : 19);
+    var tint = canvas(N, kind === 'aorta' ? '#f6ebe4' : kind === 'pulm' ? '#eef0f6' : kind === 'vein' ? '#e4e6ee' : '#f4e8e4');
+    var bump = canvas(N, '#808080'), i;
+    for (i = 0; i < 90; i++) {
+      var x = R() * N, wob = 2 + R() * 5;
+      tint.g.strokeStyle = 'rgba(90,50,46,' + (0.05 + R() * 0.08) + ')';
+      tint.g.lineWidth = 0.7 + R() * 1.4;
+      tint.g.beginPath();
+      for (var y = 0; y <= N; y += 8) {
+        var sx = x + Math.sin(y * 0.07 + i) * wob;
+        if (y) tint.g.lineTo(sx, y); else tint.g.moveTo(sx, y);
+      }
+      tint.g.stroke();
+      bump.g.strokeStyle = grey(R() < 0.5 ? 150 : 100, 0.35);
+      bump.g.lineWidth = 1;
+      bump.g.beginPath(); bump.g.moveTo(x, 0); bump.g.lineTo(x + 2, N); bump.g.stroke();
+    }
+    /* Circumferential rings, stronger on the elastic arteries. */
+    var rings = kind === 'vein' ? 8 : 18;
+    for (i = 0; i < rings; i++) {
+      var yy = (i + 0.5) / rings * N;
+      tint.g.strokeStyle = 'rgba(70,40,40,0.06)';
+      tint.g.lineWidth = 1.2;
+      tint.g.beginPath(); tint.g.moveTo(0, yy); tint.g.lineTo(N, yy + (R() - 0.5) * 3); tint.g.stroke();
     }
     return { tint: texture(tint.c, true), bump: texture(bump.c) };
   }
 
-  return { trabeculae: trabeculae, cutFace: cutFace, rng: rng, canvas: canvas, texture: texture, grey: grey };
+  /* Fibrous valve leaflet: pale collagen bundles fanning from the hinge. */
+  function leaflet() {
+    var N = 256, R = rng(23), tint = canvas(N, '#f4e6d4'), i;
+    for (i = 0; i < 220; i++) {
+      var x = R() * N, y = R() * N;
+      tint.g.strokeStyle = R() < 0.5 ? 'rgba(180,140,110,0.18)' : 'rgba(255,250,240,0.22)';
+      tint.g.lineWidth = 0.6 + R() * 1.2;
+      tint.g.beginPath(); tint.g.moveTo(x, y); tint.g.lineTo(x + (R() - 0.5) * 8, y + 18 + R() * 40); tint.g.stroke();
+    }
+    return texture(tint.c, true);
+  }
+
+  /* Turn a height canvas into a tangent-space normal map. The height field wraps in x. */
+  function normalFrom(src, strength) {
+    var w = src.width, h = src.height, g = src.getContext('2d');
+    var pix = g.getImageData(0, 0, w, h).data;
+    var out = canvas(w, '#8080ff');
+    out.c.height = h;
+    var img = out.g.createImageData(w, h), s = strength || 2.4;
+    function hgt(x, y) {
+      x = (x + w) % w;
+      y = Math.max(0, Math.min(h - 1, y));
+      return pix[(y * w + x) * 4] / 255;
+    }
+    for (var y = 0; y < h; y++) {
+      for (var x = 0; x < w; x++) {
+        var dx = (hgt(x + 1, y) - hgt(x - 1, y)) * s;
+        var dy = (hgt(x, y + 1) - hgt(x, y - 1)) * s;
+        var len = Math.sqrt(dx * dx + dy * dy + 1);
+        var i = (y * w + x) * 4;
+        img.data[i] = Math.round((-dx / len * 0.5 + 0.5) * 255);
+        img.data[i + 1] = Math.round((dy / len * 0.5 + 0.5) * 255);
+        img.data[i + 2] = Math.round((1 / len * 0.5 + 0.5) * 255);
+        img.data[i + 3] = 255;
+      }
+    }
+    out.g.putImageData(img, 0, 0);
+    return texture(out.c);
+  }
+
+  return { trabeculae: trabeculae, cutFace: cutFace, vessel: vessel, leaflet: leaflet, normalFrom: normalFrom, rng: rng, canvas: canvas, texture: texture, grey: grey };
 })();

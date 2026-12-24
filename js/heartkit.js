@@ -10,15 +10,36 @@ var HeartKit = (function () {
   function lin(hex) { return new THREE.Color(hex).convertSRGBToLinear(); }
 
   function tissue(hex, rough, coat) {
-    return new THREE.MeshPhysicalMaterial({
+    var mat = new THREE.MeshPhysicalMaterial({
       color: lin(hex),
       roughness: rough == null ? 0.5 : rough,
-      metalness: 0.02,
+      metalness: 0.0,
       clearcoat: coat == null ? 0.35 : coat,
-      clearcoatRoughness: 0.35,
+      clearcoatRoughness: 0.28,
       emissive: new THREE.Color(0x000000),
       emissiveIntensity: 0
     });
+    mat.envMapIntensity = 0.9;
+    return mat;
+  }
+
+  /* Cheap tissue depth: light wraps a little past the terminator and the silhouette
+     picks up a warm scatter, so muscle reads as wet flesh rather than painted plastic. */
+  function flesh(mat, scatter) {
+    scatter = scatter == null ? 0.26 : scatter;
+    mat.onBeforeCompile = function (shader) {
+      shader.uniforms.uScatter = { value: scatter };
+      shader.fragmentShader = 'uniform float uScatter;\n' + shader.fragmentShader.replace(
+        'gl_FragColor = vec4( outgoingLight, diffuseColor.a );',
+        'float ndv = clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0);\n' +
+        '\tfloat rim = pow(1.0 - ndv, 2.15);\n' +
+        '\toutgoingLight += diffuseColor.rgb * rim * uScatter * vec3(1.08, 0.34, 0.28);\n' +
+        '\toutgoingLight += diffuseColor.rgb * (1.0 - ndv) * uScatter * 0.1;\n' +
+        '\tgl_FragColor = vec4( outgoingLight, diffuseColor.a );'
+      );
+    };
+    mat.customProgramCacheKey = function () { return 'flesh-' + scatter; };
+    return mat;
   }
 
   function tube(pts, radius, segs, mat, radial) {
@@ -74,7 +95,8 @@ var HeartKit = (function () {
     this.curve = new THREE.CatmullRomCurve3(spec.pts.map(v3));
     this.n = spec.n;
     this.u = [];
-    var mat = new THREE.MeshBasicMaterial({ color: lin(spec.color) });
+    var col = lin(spec.color);
+    var mat = new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.28, roughness: 0.32, metalness: 0 });
     this.mesh = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 7, 6), mat, this.n);
     this.mesh.frustumCulled = false;
     this.mesh.visible = false;
@@ -116,5 +138,5 @@ var HeartKit = (function () {
     this.mesh.instanceMatrix.needsUpdate = true;
   };
 
-  return { clamp: clamp, lerp: lerp, sm: sm, v3: v3, lin: lin, tissue: tissue, tube: tube, clipMaxZ: clipMaxZ, span: span, Flow: Flow };
+  return { clamp: clamp, lerp: lerp, sm: sm, v3: v3, lin: lin, tissue: tissue, flesh: flesh, tube: tube, clipMaxZ: clipMaxZ, span: span, Flow: Flow };
 })();

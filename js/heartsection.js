@@ -90,7 +90,7 @@ var HeartSection = (function () {
   function paintSlab(geo) {
     var pos = geo.attributes.position, nor = geo.attributes.normal;
     var col = new Float32Array(pos.count * 3), c = new THREE.Color();
-    var muscle = K.lin(0x8a242c), atrial = K.lin(0x9a4044), root = K.lin(0xc4a088), endo = K.lin(0xd4a0a4), epi = K.lin(0x6e1722);
+    var muscle = K.lin(0x7a2228), atrial = K.lin(0x8c3a40), root = K.lin(0xc4a888), endo = K.lin(0xe0b4b0), epi = K.lin(0x5c141c);
     for (var i = 0; i < pos.count; i++) {
       var x = pos.getX(i), y = pos.getY(i), nz = nor.getZ(i);
       if (nz > 0.5) {
@@ -126,11 +126,18 @@ var HeartSection = (function () {
   var BAND = [0.14, -0.62, -0.65, -0.58];
 
   function buildValves(g, H) {
-    var leafMat = K.tissue(0xf3e2cc, 0.32, 0.62), papMat = K.tissue(0xa33a42, 0.46, 0.38);
-    var chordMat = K.tissue(0xf6ead8, 0.4, 0.3);
+    var leafMat = K.tissue(0xe6d0b4, 0.34, 0.4), papMat = K.tissue(0x8e3238, 0.4, 0.46);
+    var chordMat = K.tissue(0xf4e6d4, 0.38, 0.28);
+    leafMat.transparent = true;
+    leafMat.opacity = 0.74;
+    leafMat.side = THREE.DoubleSide;
+    leafMat.sheen = K.lin(0xc8b090);
+    if (typeof HeartTex === 'object' && HeartTex.leaflet) leafMat.map = HeartTex.leaflet();
+    K.flesh(leafMat, 0.22);
+    K.flesh(papMat, 0.2);
     LEAFLETS.forEach(function (d) {
       var semilunar = d.v === 'ao' || d.v === 'pv';
-      var geo = new THREE.BoxGeometry(semilunar ? 0.02 : 0.026, d.len, 0.26, 1, 8, 1);
+      var geo = new THREE.BoxGeometry(semilunar ? 0.016 : 0.02, d.len, 0.32, 1, 10, 1);
       geo.translate(0, d.len / 2, 0);
       /* Taper to a thin free edge, with the slight belly of a real leaflet. */
       var pos = geo.attributes.position, side = d.shut > 90 ? -1 : 1;
@@ -160,9 +167,9 @@ var HeartSection = (function () {
     S.chords = [];
     PAPS.forEach(function (d, pi) {
       d.to.forEach(function (li) {
-        for (var c = 0; c < 3; c++) {
-          var cord = new THREE.Mesh(new THREE.CylinderGeometry(0.0035, 0.005, 1, 5), chordMat);
-          cord.userData = { pap: pi, leaf: li, fan: c, z: ZMID + (c - 1) * 0.035 };
+        for (var c = 0; c < 5; c++) {
+          var cord = new THREE.Mesh(new THREE.CylinderGeometry(0.0024, 0.0036, 1, 5), chordMat);
+          cord.userData = { pap: pi, leaf: li, fan: c, z: ZMID + (c - 2) * 0.028 };
           g.add(cord);
           S.chords.push(cord);
         }
@@ -205,7 +212,7 @@ var HeartSection = (function () {
     }
     for (i = 0; i < S.chords.length; i++) {
       var cord = S.chords[i], pap = S.paps[cord.userData.pap].userData, lf = S.leaflets[cord.userData.leaf];
-      var reach = cord.userData.fan === 0 ? 1 : cord.userData.fan === 1 ? 0.72 : 0.42;
+      var reach = [1, 0.82, 0.64, 0.46, 0.3][cord.userData.fan] || 0.5;
       var angL = lf.userData.ang, lx = lf.position.x + Math.cos(angL) * lf.userData.d.len * reach;
       var ly = lf.position.y + Math.sin(angL) * lf.userData.d.len * reach;
       K.span(cord, pap.tipX, pap.tipY, lx, ly, cord.userData.z);
@@ -216,7 +223,7 @@ var HeartSection = (function () {
     K.span(S.band, sx, sy, P.x, P.y, ZMID - 0.06);
   }
 
-  var OXY = 0xc23a40, DEOXY = 0x3f62b4;
+  var OXY = 0xb85a52, DEOXY = 0x5a6ea8;
 
   /* A vessel opened along the cut plane: the far wall remains, so the lumen is seen from the front. */
   function pipe(g, H, pts, r, hex, back) {
@@ -239,7 +246,9 @@ var HeartSection = (function () {
       nor.setXYZ(i, v.x, v.y, v.z);
       if (back) p.setZ(i, p.getZ(i) - back(p.getY(i)));
     }
-    var wallMesh = new THREE.Mesh(geo, K.tissue(hex, 0.5, 0.3));
+    var wallMat = K.tissue(hex, 0.44, 0.34);
+    K.flesh(wallMat, 0.16);
+    var wallMesh = new THREE.Mesh(geo, wallMat);
     wallMesh.castShadow = wallMesh.receiveShadow = true;
     g.add(wallMesh);
     var lumen = new THREE.MeshStandardMaterial({ color: K.lin(hex).multiplyScalar(0.42), roughness: 0.4, side: THREE.BackSide });
@@ -267,7 +276,7 @@ var HeartSection = (function () {
     pipe(g, H, [[-1.12, 0.52, -0.44], [-0.4, 0.46, -0.42], [0.5, 0.42, -0.38]], 0.075, OXY);
   }
 
-  var BLUE = 0x4f8ff7, RED = 0xff3b4e;
+  var BLUE = 0x4a78d0, RED = 0xd4454c;
   var FLOWS = [
     { id: 'svc', kind: 'venous', color: BLUE, n: 14, pts: [[-0.65, 1.94, -0.06], [-0.655, 1.3, -0.06], [-0.64, 0.8, -0.1], [-0.62, 0.42, -0.12]] },
     { id: 'ivc', kind: 'venous', color: BLUE, n: 7, pts: [[-0.98, -1.45, -0.46], [-0.95, -0.7, -0.46], [-0.82, 0.05, -0.42], [-0.74, 0.3, -0.24], [-0.66, 0.42, -0.12]] },
@@ -311,7 +320,7 @@ var HeartSection = (function () {
     W.lvx = 0.3 * lv + 0.1 * cpr; W.lvy = 0.1 * lv + 0.05 * cpr;
     W.rvx = 0.24 * rv + 0.12 * cpr; W.rvy = 0.1 * rv + 0.05 * cpr;
     /* Atria empty with the P wave and refill as the descending base stretches them. */
-    W.la = 0.24 * a - 0.07 * lv; W.ra = 0.24 * a - 0.07 * rv;
+    W.la = 0.28 * a - 0.07 * lv; W.ra = 0.28 * a - 0.07 * rv;
     W.d = 0.13 * v + 0.03 * cpr;
     W.qa = m.quiverA || 0; W.qv = m.quiverV || 0;
   }
@@ -347,14 +356,19 @@ var HeartSection = (function () {
     var sp = slabGeo.attributes.position, su = [];
     for (var si = 0; si < sp.count; si++) su.push((sp.getX(si) + 1.2) / 2.5, (sp.getY(si) + 1.4) / 2.4);
     slabGeo.setAttribute('uv', new THREE.Float32BufferAttribute(su, 2));
-    var slabMat = K.tissue(0xffffff, 0.4, 0.42);
+    var slabMat = K.tissue(0xffffff, 0.38, 0.5);
     slabMat.vertexColors = true;
-    slabMat.clearcoatRoughness = 0.18;
+    slabMat.clearcoatRoughness = 0.14;
+    slabMat.sheen = K.lin(0x6a2828);
+    K.flesh(slabMat, 0.24);
     if (typeof HeartTex === 'object' && HeartTex.cutFace) {
       var cut = HeartTex.cutFace();
       slabMat.map = cut.tint;
       slabMat.bumpMap = cut.bump;
-      slabMat.bumpScale = 0.012;
+      slabMat.bumpScale = 0.01;
+      slabMat.roughnessMap = cut.rough;
+      slabMat.normalMap = cut.normal;
+      slabMat.normalScale = new THREE.Vector2(0.55, 0.55);
     }
     var slab = keepRest(H.track(new THREE.Mesh(slabGeo, slabMat)));
     slab.castShadow = slab.receiveShadow = true;
@@ -363,7 +377,7 @@ var HeartSection = (function () {
 
     /* Blood-filled depths of each bay: oxygenated on the left, deoxygenated on the right. */
     function plate(pts, hex) {
-      var m = new THREE.Mesh(new THREE.ShapeGeometry(shapeOf(chaikin(pts, 1))), new THREE.MeshStandardMaterial({ color: K.lin(hex), roughness: 0.35, metalness: 0 }));
+      var m = new THREE.Mesh(new THREE.ShapeGeometry(shapeOf(chaikin(pts, 1))), new THREE.MeshPhysicalMaterial({ color: K.lin(hex), roughness: 0.28, metalness: 0, clearcoat: 0.45, clearcoatRoughness: 0.2 }));
       m.position.z = -DEPTH + 0.006;
       m.receiveShadow = true;
       g.add(keepRest(m));
@@ -377,7 +391,7 @@ var HeartSection = (function () {
     cover.position.z = -DEPTH - 0.004;
     g.add(keepRest(cover));
     warped.push(cover);
-    var plates = [plate(OUT_L.concat(MID.slice(0, -1)), 0x7a1220), plate(MID.slice().reverse().concat(OUT_R), 0x1f3476)];
+    var plates = [plate(OUT_L.concat(MID.slice(0, -1)), 0x5c1018), plate(MID.slice().reverse().concat(OUT_R), 0x182858)];
 
     S = { group: g, slab: slab, warped: warped, leaflets: [], paps: [], chords: null, flows: [] };
     if (HeartSection.lining) HeartSection.lining(g, S, { depth: DEPTH, plates: plates, keep: keepRest });

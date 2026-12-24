@@ -2,10 +2,31 @@
 HeartExt.dress = function (g, H, E) {
   'use strict';
   var K = HeartKit, X = HeartExt, PI = Math.PI;
-  var aortic = K.tissue(0x94262a, 0.5, 0.25), venous = K.tissue(0x2a438c, 0.5, 0.25), pulmV = K.tissue(0x9a3438, 0.5, 0.25);
-  var auricle = K.tissue(0x8a3536, 0.5, 0.3), artery = K.tissue(0xb02a2e, 0.35, 0.55), vein = K.tissue(0x2f4288, 0.4, 0.45);
+  function dressVessel(mat, kind, scatter) {
+    if (typeof HeartTex === 'object' && HeartTex.vessel) {
+      var tex = HeartTex.vessel(kind);
+      mat.map = tex.tint;
+      mat.bumpMap = tex.bump;
+      mat.bumpScale = 0.004;
+    }
+    mat.sheen = K.lin(kind === 'vein' || kind === 'pulm' ? 0x243056 : 0x6a3028);
+    K.flesh(mat, scatter);
+    return mat;
+  }
+  /* Aorta is pale and fibroelastic; the pulmonary trunk is thinner and cooler; venae cavae are darker adventitia. */
+  var aortic = dressVessel(K.tissue(0xa84e48, 0.44, 0.34), 'aorta', 0.16);
+  var venous = dressVessel(K.tissue(0x3d4c78, 0.58, 0.16), 'vein', 0.12);
+  var pulmV = dressVessel(K.tissue(0xb48480, 0.5, 0.22), 'pulmvein', 0.16);
+  var auricle = K.tissue(0x7a3034, 0.46, 0.42), artery = K.tissue(0x9c2428, 0.3, 0.68), vein = K.tissue(0x2a3c78, 0.36, 0.52);
   var cord = K.tissue(0xe0cfb0, 0.6, 0.2);
-  var pulmA = venous.clone();
+  var pulmA = dressVessel(K.tissue(0x7a86b4, 0.44, 0.32), 'pulm', 0.2);
+  var bedA = K.tissue(0x6a2428, 0.7, 0.06), bedV = K.tissue(0x243056, 0.68, 0.06);
+  auricle.sheen = K.lin(0x5a2424);
+  K.flesh(auricle, 0.26);
+  K.flesh(artery, 0.16);
+  K.flesh(vein, 0.12);
+  artery.sheen = K.lin(0x5a1818);
+  vein.sheen = K.lin(0x1c2850);
   [aortic, venous, pulmA, pulmV].forEach(function (m) { m.side = THREE.DoubleSide; });
 
   /* Tube whose radius follows rf(t), t = 0 at the first point. */
@@ -26,7 +47,7 @@ HeartExt.dress = function (g, H, E) {
     }
     geo.computeVertexNormals();
     var m = new THREE.Mesh(geo, mat);
-    if (axis) { m.userData.axis = axis; m.userData.pulse = mat === aortic ? 0.07 : 0.085; m.userData.hold = held; }
+    if (axis) { m.userData.axis = axis; m.userData.pulse = mat === aortic ? 0.085 : 0.1; m.userData.hold = held; }
     if (mat === auricle) H.track(m); /* only myocardium takes the activation glow */
     m.castShadow = m.receiveShadow = true;
     g.add(m);
@@ -101,10 +122,17 @@ HeartExt.dress = function (g, H, E) {
   lobe([[0.92, 0.4, -0.08], [0.84, 0.5, 0.1], [0.7, 0.53, 0.22], [0.56, 0.5, 0.3], [0.47, 0.45, 0.33]], 0.16);
 
   /* Epicardial vessels are laid on the surface, so they ride the same wall motion. */
-  var lift = 0.012;
-  function at(y, phi) {
+  var lift = 0.007;
+  function atLift(y, phi, L) {
     var q = X.surf(y, phi), c = X.lut(y)[0], dx = q.x - c, n = Math.sqrt(dx * dx + q.z * q.z) || 1;
-    return [q.x + dx / n * lift, q.y, q.z + q.z / n * lift];
+    return [q.x + dx / n * L, q.y, q.z + q.z / n * L];
+  }
+  function at(y, phi) { return atLift(y, phi, lift); }
+  function sink(pts, amt) {
+    return pts.map(function (p) {
+      var c = X.lut(p[1])[0], dx = p[0] - c, n = Math.sqrt(dx * dx + p[2] * p[2]) || 1;
+      return [p[0] - dx / n * amt, p[1], p[2] - p[2] / n * amt];
+    });
   }
   function onGroove(phi) {
     var y = 0.14;
@@ -122,7 +150,12 @@ HeartExt.dress = function (g, H, E) {
       return at(y, X.phiAt(x, y, back));
     });
   }
-  function run(pts, r0, r1, mat) { return shaped(pts, pts.length * 5, 8, taper(r0, r1), mat); }
+  function run(pts, r0, r1, mat) {
+    /* A soft bed under each coronary so the vessel sits in the fat rather than on top of it. */
+    var bed = mat === vein ? bedV : bedA;
+    shaped(sink(pts, 0.008), pts.length * 4, 7, taper(r0 * 1.32, r1 * 1.28), bed);
+    return shaped(pts, pts.length * 5, 8, taper(r0, r1), mat);
+  }
 
   /* Left coronary: anterior descending with diagonals, circumflex with an obtuse marginal. */
   run(path(16, function (t, i) { var y = K.lerp(0.25, -1.22, t); return at(y, X.phiAt(X.ladX(y) + 0.014 * Math.sin(i * 1.9), y)); }), 0.026, 0.01, artery);

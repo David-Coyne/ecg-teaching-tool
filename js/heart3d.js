@@ -142,11 +142,16 @@ var Heart3D = (function () {
     if (mech.pea) { av = 0.3; ej = 0.06; o.early = 0; }
     if (mech.vfib) { av = 0.32 + 0.05 * Math.sin((mech.simMs || 0) * 0.021); ej = 0.1; o.early = 0; }
     if (mech.cpr) { av = Math.min(av, 1 - mech.cpr); ej = Math.max(ej, mech.cpr * 0.8); }
-    var lim = valveLimits(mech.mur), k = 1 - Math.exp(-dt / 38);
-    o.mv = K.lerp(o.mv, K.lerp(lim.mv[0], lim.mv[1], av), k);
-    o.tv = K.lerp(o.tv, K.lerp(lim.tv[0], lim.tv[1], av), k);
-    o.ao = K.lerp(o.ao, K.lerp(lim.ao[0], lim.ao[1], ej), k);
-    o.pv = K.lerp(o.pv, K.lerp(lim.pv[0], lim.pv[1], ej), k);
+    var lim = valveLimits(mech.mur);
+    function follow(cur, target) {
+      /* Leaflets snap shut faster than they open, matching S1 and S2. */
+      var tau = target < cur ? 14 : 36;
+      return K.lerp(cur, target, 1 - Math.exp(-dt / tau));
+    }
+    o.mv = follow(o.mv, K.lerp(lim.mv[0], lim.mv[1], av));
+    o.tv = follow(o.tv, K.lerp(lim.tv[0], lim.tv[1], av));
+    o.ao = follow(o.ao, K.lerp(lim.ao[0], lim.ao[1], ej));
+    o.pv = follow(o.pv, K.lerp(lim.pv[0], lim.pv[1], ej));
     o.aoGate = mech.mur === 'as' ? 0.4 : mech.mur === 'hocm' ? 0.75 : 1;
     o.pvGate = mech.mur === 'ps' ? 0.4 : 1;
 

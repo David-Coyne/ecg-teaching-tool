@@ -7,8 +7,8 @@ HeartTex.epicardium = function (sample) {
   var K = HeartKit, T = HeartTex, R = T.rng(7);
   var small = Math.min(window.innerWidth || 1024, window.innerHeight || 1024) < 520;
   var W = small ? 1024 : 2048, H = W / 2, w = W / 4, h = H / 4, px = W / 2048;
-  var tint = T.canvas(W, '#842226'), bump = T.canvas(W, '#808080');
-  tint.c.height = bump.c.height = H;
+  var tint = T.canvas(W, '#6e2428'), bump = T.canvas(W, '#808080'), rough = T.canvas(W, '#6a6a6a');
+  tint.c.height = bump.c.height = rough.c.height = H;
 
   function hash(i, j) {
     var n = Math.imul(i, 374761393) + Math.imul(j, 668265263);
@@ -28,7 +28,7 @@ HeartTex.epicardium = function (sample) {
 
   /* Coarse field: muscle, atrial wall and fat, with the lobulated edge of the fat pads. */
   var fatAt = new Float32Array(w * h), relAt = new Float32Array(w * h);
-  var ti = tint.g.createImageData(w, h), bi = bump.g.createImageData(w, h), i, j, k;
+  var ti = tint.g.createImageData(w, h), bi = bump.g.createImageData(w, h), ri = rough.g.createImageData(w, h), i, j, k;
   for (j = 0; j < h; j++) {
     for (i = 0; i < w; i++) {
       var u = (i + 0.5) / w, v = 1 - (j + 0.5) / h, q = sample(u, v);
@@ -36,15 +36,21 @@ HeartTex.epicardium = function (sample) {
       /* Fat also creeps along the acute margin of the right ventricle. */
       var margin = 0.42 * Math.exp(-Math.pow((u - 0.5) / 0.06, 2)) * K.sm(0.05, -0.1, q.rel) * K.sm(0.1, 0.45, v) * K.sm(0.35, 0.7, n);
       /* A wide ramp, broken by noise, so the fat ends in lobes rather than a ruled line. */
-      var fat = K.sm(0.08, 0.82, Math.max(q.fat, margin) * (0.55 + 1.05 * n));
-      var atr = K.sm(-0.02, 0.08, q.rel), shade = 0.8 + 0.4 * n;
-      var r = K.lerp(134, 126, atr) * shade, g = K.lerp(32, 50, atr) * shade, b = K.lerp(36, 54, atr) * shade;
-      /* Deeper fat is yellow, its thin edge is stained by the muscle beneath. */
-      var fr = 232 - 26 * (1 - fat), fg = K.lerp(150, 204, fat) * (0.92 + 0.16 * fine), fb = K.lerp(86, 128, fat);
+      var fat = K.sm(0.06, 0.78, Math.max(q.fat, margin) * (0.42 + 1.25 * n));
+      var atr = K.sm(-0.02, 0.08, q.rel), shade = 0.78 + 0.38 * n;
+      /* Contact shade where the fat pad meets the muscle, so the groove reads as a recess. */
+      var contact = 4 * fat * (1 - fat);
+      shade *= 1 - 0.22 * contact;
+      var r = K.lerp(118, 112, atr) * shade, g = K.lerp(38, 50, atr) * shade, b = K.lerp(40, 54, atr) * shade;
+      /* Epicardial fat is cream, not poster yellow; the thin edge is stained by the muscle. */
+      var fr = 214 - 18 * (1 - fat), fg = K.lerp(168, 198, fat) * (0.94 + 0.12 * fine), fb = K.lerp(122, 150, fat);
       k = (j * w + i) * 4;
       ti.data[k] = K.lerp(r, fr, fat); ti.data[k + 1] = K.lerp(g, fg, fat); ti.data[k + 2] = K.lerp(b, fb, fat); ti.data[k + 3] = 255;
-      var lift = 128 + 42 * fat * (0.55 + 0.45 * fine) + 18 * (n - 0.5);
+      var lift = 128 + 48 * fat * (0.5 + 0.5 * fine) + 16 * (n - 0.5) - 18 * contact;
       bi.data[k] = bi.data[k + 1] = bi.data[k + 2] = lift; bi.data[k + 3] = 255;
+      /* Wet muscle is smoother; fat and the stained groove edge are more matte. */
+      var rv = K.lerp(128 + 24 * fine, 168 + 18 * n, fat) + 14 * contact;
+      ri.data[k] = ri.data[k + 1] = ri.data[k + 2] = rv; ri.data[k + 3] = 255;
       fatAt[j * w + i] = fat; relAt[j * w + i] = q.rel;
     }
   }
@@ -65,7 +71,7 @@ HeartTex.epicardium = function (sample) {
     bg.drawImage(tile, 0, 0, W * 3, H);
     cv.g.drawImage(big, W, 0, W, H, 0, 0, W, H);
   }
-  blow(tint, ti); blow(bump, bi);
+  blow(tint, ti); blow(bump, bi); blow(rough, ri);
   function at(A, x, y) {
     var ix = ((Math.floor(x / 4) % w) + w) % w, iy = K.clamp(Math.floor(y / 4), 0, h - 1);
     return A[iy * w + ix];
@@ -97,6 +103,7 @@ HeartTex.epicardium = function (sample) {
   }
   fibres(9000, function (x, y, dx, dy, a) {
     stroke(bump.g, x, y, dx, dy, 2 * px, T.grey(R() < 0.5 ? 186 : 72, (0.1 + R() * 0.12) * a), 1 + R() * 2);
+    stroke(rough.g, x, y, dx, dy, 2 * px, T.grey(R() < 0.5 ? 70 : 150, (0.08 + R() * 0.1) * a), 1 + R() * 2);
   });
   fibres(3600, function (x, y, dx, dy, a) {
     var dark = R() < 0.58;
@@ -104,10 +111,10 @@ HeartTex.epicardium = function (sample) {
   });
 
   /* Fat lobules: small glistening globules packed over the pads. */
-  for (i = 0; i < 16000; i++) {
+  for (i = 0; i < 22000; i++) {
     var lx = R() * W, ly = R() * H, f = at(fatAt, lx, ly);
-    if (f < 0.28 + R() * 0.45) continue;
-    var rad = (3 + R() * 6) * px;
+    if (f < 0.22 + R() * 0.4) continue;
+    var rad = (2.4 + R() * 8.5) * px;
     var lg = tint.g.createRadialGradient(lx - rad * 0.3, ly - rad * 0.3, 0, lx, ly, rad);
     lg.addColorStop(0, 'rgba(255,240,178,0.6)'); lg.addColorStop(0.7, 'rgba(236,196,116,0.25)'); lg.addColorStop(1, 'rgba(160,92,50,0.22)');
     tint.g.fillStyle = lg;
@@ -116,6 +123,10 @@ HeartTex.epicardium = function (sample) {
     bg.addColorStop(0, T.grey(235, 0.55)); bg.addColorStop(1, T.grey(90, 0.3));
     bump.g.fillStyle = bg;
     bump.g.beginPath(); bump.g.arc(lx, ly, rad, 0, 6.3); bump.g.fill();
+    var rg = rough.g.createRadialGradient(lx, ly, 0, lx, ly, rad);
+    rg.addColorStop(0, T.grey(120, 0.4)); rg.addColorStop(1, T.grey(190, 0.25));
+    rough.g.fillStyle = rg;
+    rough.g.beginPath(); rough.g.arc(lx, ly, rad, 0, 6.3); rough.g.fill();
   }
 
   /* Small epicardial vessels wandering off the main trunks. */
@@ -131,5 +142,5 @@ HeartTex.epicardium = function (sample) {
     }
     tint.g.stroke();
   }
-  return { bump: T.texture(bump.c), tint: T.texture(tint.c, true) };
+  return { bump: T.texture(bump.c), tint: T.texture(tint.c, true), rough: T.texture(rough.c), normal: T.normalFrom(bump.c, 2.1) };
 };

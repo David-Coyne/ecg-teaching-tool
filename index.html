@@ -1358,7 +1358,7 @@ function initHeart(){
   hRen=new THREE.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'});
   hRen.setSize(sz.w,sz.h,false);hRen.setPixelRatio(Math.min(window.devicePixelRatio,2));
   hRen.shadowMap.enabled=true;hRen.shadowMap.type=THREE.PCFSoftShadowMap;
-  hRen.toneMapping=THREE.ACESFilmicToneMapping;hRen.toneMappingExposure=1.15;
+  hRen.toneMapping=THREE.ACESFilmicToneMapping;hRen.toneMappingExposure=1.04;
   hRen.outputEncoding=THREE.sRGBEncoding;
   hRen.localClippingEnabled=true;
   hClip=new THREE.Plane(new THREE.Vector3(0,-1,0),0.08);

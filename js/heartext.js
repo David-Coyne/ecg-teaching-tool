@@ -61,6 +61,11 @@ var HeartExt = (function () {
     Q.x = cx + hw * ex * dent; Q.y = y; Q.z = depth * prof * s * dent;
     Q.rel = rel;
     Q.fat = Math.max(av, 0.85 * iv, s > 0 ? 0.22 * K.sm(0.4, 0.6, y) * Math.exp(-Math.pow((x + 0.05) / 0.32, 2)) : 0);
+    /* Fat fills the sulci and stands slightly proud, so the grooves read as pads rather than paint. */
+    var mound = 0.028 * K.sm(0.12, 0.9, Q.fat);
+    var rx = Q.x - cx, rn = Math.sqrt(rx * rx + Q.z * Q.z) || 1;
+    Q.x += rx / rn * mound;
+    Q.z += Q.z / rn * mound;
     return Q;
   }
   /* Angle on the anterior (or posterior) surface that lies at a given x. */
@@ -92,14 +97,21 @@ var HeartExt = (function () {
     geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     geo.setIndex(idx);
     /* Wet epicardium: a glossy serous coat over muscle and fat, both painted in js/heartskin.js. */
-    var mat = K.tissue(0xffffff, 0.46, 0.6);
-    mat.clearcoatRoughness = 0.22;
+    /* Roughness lives in the map; the material scale stays at 1 so wet muscle is not lacquered. */
+    var mat = K.tissue(0xffffff, 1, 0.5);
+    mat.clearcoatRoughness = 0.2;
+    mat.sheen = K.lin(0x4a1c1c);
+    mat.envMapIntensity = 0.95;
+    K.flesh(mat, 0.18);
     if (typeof HeartTex === 'object' && HeartTex.epicardium) {
       var tex = HeartTex.epicardium(function (u, v) { return surf(K.lerp(Y0, Y1, v), u * Math.PI * 2); });
       mat.map = tex.tint;
       mat.bumpMap = tex.bump;
-      mat.bumpScale = 0.011;
-    } else mat.color.copy(K.lin(0x842226));
+      mat.bumpScale = 0.006;
+      mat.roughnessMap = tex.rough;
+      mat.normalMap = tex.normal;
+      mat.normalScale = new THREE.Vector2(0.72, 0.72);
+    } else mat.color.copy(K.lin(0x6e2428));
     var mesh = H.track(new THREE.Mesh(geo, mat));
     mesh.userData.seam = [rows, cols];
     mesh.castShadow = mesh.receiveShadow = true;
@@ -175,7 +187,7 @@ var HeartExt = (function () {
     if (!E) return;
     HeartSection.setField(m);
     var lv = m.lv || 0, rv = m.rv || 0, v = 0.6 * lv + 0.4 * rv, t = (m.simMs || 0) * 0.001;
-    var zV = 0.17 * v + 0.12 * (m.cpr || 0), zA = 0.16 * (m.a || 0) - 0.04 * v, tw = 0.28 * lv - 0.06 * rv;
+    var zV = 0.18 * v + 0.12 * (m.cpr || 0), zA = 0.17 * (m.a || 0) - 0.045 * v, tw = 0.34 * lv - 0.07 * rv;
     E.atrial = m.a || 0;
     /* Arterial pressure: rises with ejection, then runs off through diastole. */
     var now = performance.now(), dt = K.clamp(now - E.last, 0, 50);

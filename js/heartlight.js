@@ -31,9 +31,9 @@ var HeartLight = (function () {
     try { env = reflections(renderer); } catch (e) { env = null; }
     if (env) scene.environment = env;
 
-    scene.add(new THREE.HemisphereLight(0xfff1ea, 0x2a1418, env ? 0.2 : 0.42));
+    scene.add(new THREE.HemisphereLight(0xfff1ea, 0x2a1418, env ? 0.26 : 0.42));
 
-    var key = new THREE.DirectionalLight(0xffecd8, 1.0);
+    var key = new THREE.DirectionalLight(0xffecd8, 0.86);
     key.position.set(-2.0, 3.0, 3.6);
     key.castShadow = true;
     key.shadow.mapSize.set(2048, 2048);
@@ -44,12 +44,16 @@ var HeartLight = (function () {
     key.shadow.radius = 3;
     scene.add(key);
 
-    var fill = new THREE.DirectionalLight(0xbfd0f4, 0.3);
+    var fill = new THREE.DirectionalLight(0xbfd0f4, 0.26);
     fill.position.set(3.0, 0.2, 2.2);
     scene.add(fill);
+    /* Warm bounce from below, as if the wet tissue were lit by the table. */
+    var bounce = new THREE.DirectionalLight(0xffc4ae, 0.16);
+    bounce.position.set(0.3, -2.6, 1.8);
+    scene.add(bounce);
 
     /* Two rims, behind and to either side, so both borders of the heart catch an edge of light. */
-    var rimL = new THREE.DirectionalLight(0xdfe8ff, 0.55);
+    var rimL = new THREE.DirectionalLight(0xdfe8ff, 0.62);
     rimL.position.set(-3.2, 1.4, -2.6);
     scene.add(rimL);
     var rimR = new THREE.DirectionalLight(0xffd8c8, 0.4);
