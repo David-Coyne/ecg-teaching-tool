@@ -26,6 +26,44 @@ body{display:flex;flex-direction:column}
 .hbrand p{font-size:9px;color:#8896b3}
 .pulse-dot{width:7px;height:7px;border-radius:50%;background:#00ff88;box-shadow:0 0 8px #00ff88;animation:blink 2s infinite;flex-shrink:0}
 @keyframes blink{0%,100%{opacity:1}50%{opacity:.35}}
+.live-cluster{display:flex;align-items:center;gap:8px;flex-shrink:0;min-width:0}
+.explain-btn{border-color:rgba(0,255,136,.28);color:#b7f5d4;background:rgba(0,255,136,.08);font-weight:600;letter-spacing:.1px}
+.explain-btn:hover,.explain-btn.on{background:rgba(0,255,136,.16);border-color:rgba(0,255,136,.5);color:#00ff88}
+.explain-short{display:none}
+.explain-root{position:fixed;inset:0;z-index:150;pointer-events:none}
+.explain-root[hidden]{display:none}
+.explain-spot{position:fixed;border-radius:50%;border:1.5px solid rgba(0,255,136,.85);box-shadow:0 0 0 9999px rgba(3,7,16,.58),0 0 0 8px rgba(0,255,136,.12),0 0 28px rgba(0,255,136,.35);pointer-events:none;transition:none}
+.explain-spot:before,.explain-spot:after{content:'';position:absolute;width:14px;height:14px;border:1.5px solid rgba(0,255,136,.7);pointer-events:none}
+.explain-spot:before{left:-7px;top:-7px;border-right:0;border-bottom:0}
+.explain-spot:after{right:-7px;bottom:-7px;border-left:0;border-top:0}
+.explain-card{position:fixed;z-index:151;width:min(340px,calc(100vw - 16px));pointer-events:auto;background:linear-gradient(180deg,#121c38 0%,#0c1428 100%);border:1px solid rgba(0,255,136,.28);border-radius:12px;box-shadow:0 16px 40px rgba(0,0,0,.5);padding:12px 12px 10px;color:#e8edf8;display:flex;flex-direction:column}
+.explain-copy{min-height:0;overflow:auto;flex:1 1 auto}
+.explain-kicker{font-size:9px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:#00ff88;margin-bottom:4px}
+.explain-card h2{font-size:14px;font-weight:700;line-height:1.3;margin:0 0 6px}
+.explain-watch{font-size:11px;line-height:1.4;color:#9fe7c4;margin:0 0 6px}
+.explain-body{font-size:12px;line-height:1.45;color:#c5d0e4;margin:0 0 8px}
+.explain-take{font-size:11px;line-height:1.4;color:#e8edf8;background:rgba(0,255,136,.08);border-left:2px solid #00ff88;padding:6px 8px;border-radius:0 6px 6px 0;margin:8px 0 8px;flex-shrink:0}
+.explain-controls{display:flex;flex-wrap:wrap;align-items:center;gap:6px;flex-shrink:0}
+.explain-controls .hbtn{min-height:32px}
+.explain-step{margin-left:auto;font-family:'Space Mono',monospace;font-size:10px;color:#8896b3}
+.explain-card .explain-x{position:absolute;top:8px;right:8px;background:none;border:0;color:#8896b3;font-size:16px;cursor:pointer;padding:2px 4px}
+.quiz-on .live-cluster .explain-btn{display:none}
+.explain-spot{animation:explainGlow 2.4s ease-in-out infinite}
+@keyframes explainGlow{0%,100%{border-color:rgba(0,255,136,.75)}50%{border-color:rgba(0,255,136,1)}}
+@media (max-width:900px),(max-height:500px){
+  .explain-card{width:min(300px,calc(100vw - 12px));max-height:min(48vh,300px);overflow:hidden;padding:10px 10px 8px}
+  .explain-card h2{font-size:13px}
+  .explain-body,.explain-watch,.explain-take{font-size:11px}
+}
+@media (orientation:landscape) and (max-height:500px){
+  .explain-card{width:min(320px,42vw);max-height:min(78vh,250px)}
+}
+@media (max-width:900px){
+  .explain-full{display:none}
+  .explain-short{display:inline}
+  .live-cluster{gap:6px}
+  .live-cluster .pulse-dot{display:block}
+}
 .hnav{display:flex;gap:6px;align-items:center;margin-left:auto}
 .vit{display:flex;flex-direction:column;align-items:stretch;justify-content:center}
 .vl{font-size:10px;color:#8896b3;font-weight:700;letter-spacing:.8px;text-transform:uppercase}
@@ -485,7 +523,10 @@ html,body{overscroll-behavior:none}
        (orientation:landscape) and (max-height:500px){
   .hdr{padding:2px 8px;padding-left:max(8px,env(safe-area-inset-left));padding-right:max(8px,env(safe-area-inset-right));padding-top:max(2px,env(safe-area-inset-top));gap:6px}
   .hicon{width:22px;height:22px;font-size:11px}
-  .hfull,.hwide,.pulse-dot,.hbrand p{display:none}
+  .hfull,.hwide,.hbrand p{display:none}
+  .live-cluster .pulse-dot{display:block}
+  .explain-full{display:none}
+  .explain-short{display:inline}
   .hbrand h1{font-size:12px;display:none}
   .tnum{top:3px;right:4px;padding:2px 5px}
   .tnum .vv{font-size:14px}
@@ -547,6 +588,11 @@ html,body{overscroll-behavior:none}
   .tnum .hr-btns{display:none}
   .hquick{gap:4px}
   .hquick .hbtn{min-height:36px;padding:6px 8px;font-size:12px}
+  .explain-full{display:none}
+  .explain-short{display:inline}
+  .live-cluster{gap:6px}
+  .live-cluster .pulse-dot{display:block}
+  .explain-card{width:min(300px,calc(100vw - 12px))}
   .menu-btn{width:36px;height:36px}
   .lp{flex:1 1 0}
   .rp{flex:2 1 0}
@@ -613,7 +659,10 @@ html,body{overscroll-behavior:none}
 <body>
 <header class="hdr" id="hdr">
   <div class="hbrand"><div class="hicon">&#9829;</div><div><h1>ECG<span class="hfull"> Teaching Tool</span></h1><p>Healthcare Professional Edition</p></div></div>
-  <div class="pulse-dot"></div>
+  <div class="live-cluster">
+    <div class="pulse-dot" title="Live" aria-hidden="true"></div>
+    <button type="button" class="hbtn explain-btn" id="btnExplain" aria-pressed="false" aria-label="Explain what I'm looking at"><span class="explain-full">Explain what I'm looking at</span><span class="explain-short">Explain</span></button>
+  </div>
   <nav class="hnav" id="hnav">
     <div class="cap-group" id="capGroup">
       <div class="cap-zoom" id="zoomWrap">
@@ -636,6 +685,26 @@ html,body{overscroll-behavior:none}
 </header>
 <button type="button" class="nav-scrim" id="navScrim" aria-label="Close"></button>
 <button type="button" class="orient-scrim" id="orientScrim" aria-label="Dismiss" hidden></button>
+<div class="explain-root" id="explainRoot" hidden>
+  <div class="explain-spot" id="explainSpot" aria-hidden="true"></div>
+  <div class="explain-card" id="explainCard" role="dialog" aria-modal="false" aria-labelledby="explainTitle">
+    <button type="button" class="explain-x" id="explainClose" aria-label="Close explanation">&#10005;</button>
+    <div class="explain-copy">
+      <div class="explain-kicker" id="explainKicker">Live bedside</div>
+      <h2 id="explainTitle">What you are looking at</h2>
+      <p class="explain-watch" id="explainWatch"></p>
+      <p class="explain-body" id="explainBody"></p>
+    </div>
+    <p class="explain-take" id="explainTake"></p>
+    <div class="explain-controls">
+      <button type="button" class="hbtn" id="explainBack">Back</button>
+      <button type="button" class="hbtn" id="explainNext">Next</button>
+      <button type="button" class="hbtn" id="explainAuto" aria-pressed="false">Auto-play</button>
+      <button type="button" class="hbtn" id="explainSlow" aria-pressed="false">Slow-mo</button>
+      <span class="explain-step" id="explainStep">1 / 3</span>
+    </div>
+  </div>
+</div>
 <div class="orient-hint" id="orientHint" role="dialog" aria-modal="true" aria-labelledby="orientHintTxt" hidden>
   <div class="orient-phone" aria-hidden="true"><div class="orient-phone-body"></div></div>
   <p id="orientHintTxt">Rotate to landscape for the best view of the heart and traces.</p>
@@ -958,6 +1027,7 @@ html,body{overscroll-behavior:none}
 <script src="js/heartdress.js"></script>
 <script src="js/heart3d.js"></script>
 <script src="js/heartload.js"></script>
+<script src="js/explain.js"></script>
 <script>(function(){
 'use strict';
 var S={rhythm:RHYTHMS[0],bpm:70,pr:160,qrs:80,qt:400,st:0,tAmp:1,pAmp:1,gain:10,speed:25,ef:64,showGrid:false,showCond:true,masterIdx:0,isch:{terr:'off',pat:'nste',sev:0.8},murmur:null,murKind:null,elyte:null};
@@ -1891,7 +1961,7 @@ function updateVitals(eff){
   var elHR=document.getElementById('vHR');if(elHR)elHR.style.borderColor=crit?'rgba(255,68,102,.5)':'';
   var elBP=document.getElementById('vBP');if(elBP)elBP.style.borderColor=crit?'rgba(255,68,102,.5)':'';
 }
-var traces=[],gen=new Gen(),lastTs=null,DT=1000/SR,simCarry=0,paused=false,traceDirty=true,lastBeatCnt=0,show12=false,traces12=[],t12Inited=false,traces12art=null,lastHeartCtx={hasQRS:true};
+var traces=[],gen=new Gen(),lastTs=null,DT=1000/SR,simCarry=0,simRate=1,paused=false,traceDirty=true,lastBeatCnt=0,show12=false,traces12=[],t12Inited=false,traces12art=null,lastHeartCtx={hasQRS:true};
 function markTracesDirty(){traceDirty=true;}
 function resizeAllTraces(){
   traces.forEach(function(t){if(t)t._resize();});
@@ -1917,7 +1987,7 @@ function loop(ts){
   if(!paused){
     if(lastTs===null)lastTs=ts;
     else{
-      var dMs=Math.min(80,ts-lastTs);lastTs=ts;simCarry+=dMs;
+      var dMs=Math.min(80,ts-lastTs);lastTs=ts;simCarry+=dMs*simRate;
       var n=Math.floor(simCarry/DT),step,i;simCarry-=n*DT;
       for(i=0;i<n;i++){
         step=gen.step(DT,eff);
@@ -2909,6 +2979,7 @@ function quizRelayout(){
 }
 function startQuiz(){
   if(quiz.on)return;
+  if(window.ExplainTour&&ExplainTour.isOpen())ExplainTour.close();
   quiz.prevState={rhythm:S.rhythm,bpm:S.bpm,pr:S.pr,qrs:S.qrs,qt:S.qt,st:S.st,tAmp:S.tAmp,pAmp:S.pAmp,gain:S.gain,speed:S.speed,ef:S.ef,showGrid:S.showGrid,showCond:S.showCond,isch:{terr:S.isch.terr,pat:S.isch.pat,sev:S.isch.sev},murmur:S.murmur,murKind:S.murKind,elyte:S.elyte,leads:[traces[0]&&traces[0].lead,traces[1]&&traces[1].lead],show12:show12,paused:paused,soundOn:soundOn};
   setMenuOpen(false);setIschOpen(false);setMurOpen(false);setElyteOpen(false);setLoadOpen(false);applyMurmur(null);applyElyte(null,{keepView:true});
   if(paused)setPaused(false);
@@ -3323,6 +3394,7 @@ function initSettings(){
     var tag=(e.target&&e.target.tagName)||'';
     var typing=tag==='INPUT'||tag==='SELECT'||tag==='TEXTAREA';
     if(e.key==='Escape'){
+      if(window.ExplainTour&&ExplainTour.isOpen()){ExplainTour.close();return;}
       var spEl=document.getElementById('sp'),sovEl=document.getElementById('sov');
       if(spEl&&spEl.classList.contains('open')){document.getElementById('sclose').click();return;}
       var hdrEl=document.getElementById('hdr');
@@ -3345,6 +3417,7 @@ window.addEventListener('resize',resizeAllTraces);
 window.addEventListener('load',function(){
   traces=[new Trace('c1','w1','I'),new Trace('c2','w2','II'),new Trace('c3','w3','ART')];
   initRhythm();initSettings();initIsch();initMur();initElyte();initLoad();initQuiz();initMobile();initHeartPaneResize();syncSliders();selRhythm(RHYTHMS[0]);
+  if(window.initExplain)initExplain();
   for(var li=0;li<2;li++){
     (function(idx){
       var sel=document.getElementById('selLead'+idx);
@@ -3395,6 +3468,23 @@ window.addEventListener('load',function(){
   bindHeartView('btnViewCor','cor');
   requestAnimationFrame(loop);
 });
+window.EcgLive={
+  snapshot:function(){
+    var hl=window.HeartLoad?HeartLoad.state():null;
+    return {
+      rhythm:S.rhythm,bpm:S.bpm,pr:S.pr,qrs:S.qrs,qt:S.qt,st:S.st,efBase:S.ef,
+      isch:S.isch,elyte:S.elyte,murmur:S.murmur,plane:heartPlane,show12:show12,
+      paused:paused,quiz:quiz.on,slow:simRate<0.99,load:hl,
+      preload:window.HeartLoad?HeartLoad.preload():0.5,
+      afterload:window.HeartLoad?HeartLoad.afterload():0.5
+    };
+  },
+  setPlane:setHeartPlane,
+  setSlow:function(on){simRate=on?0.36:1;lastTs=null;simCarry=0;},
+  setLoadOpen:setLoadOpen,
+  loadOpen:function(){var b=document.getElementById('loadBar');return !!(b&&b.classList.contains('load-open'));},
+  closeSettings:function(){var sp=document.getElementById('sp'),c=document.getElementById('sclose');if(sp&&sp.classList.contains('open')&&c)c.click();}
+};
 }());
 </script>
 </body>
