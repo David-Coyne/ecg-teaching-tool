@@ -1240,6 +1240,17 @@ var HeartSection = (function () {
     var aoJet = 1 + 1.5 * (1 - (o.aoGate == null ? 1 : o.aoGate));
     var pvJet = 1 + 1.5 * (1 - (o.pvGate == null ? 1 : o.pvGate));
     var kick = m.kick || 0, sp = 0;
+    if (m.flow && fl.kind !== 'regurg' && fl.kind !== 'shunt') {
+      /* Stream speed is the simulated flow itself: venous return surges
+         with the atrial kick, AV streams follow transmitral flow, arterial
+         streams follow ejection — and all of them fall when preload falls
+         or afterload rises, because the model says so. */
+      if (fl.kind === 'venous') sp = 0.18 + 0.85 * m.flow.vr + 0.3 * kick;
+      else if (fl.kind === 'av') sp = (fl.id === 'tv' ? m.flow.tv : m.flow.mv) * 1.15;
+      else if (fl.kind === 'art') sp = ((fl.id === 'ao' || fl.id === 'lvOut') ? m.flow.ao * aoJet : m.flow.pv * pvJet) * 1.15;
+      sp = sp * perf * (fl.gain || 1) * 0.42;
+      return isFinite(sp) ? sp : 0;
+    }
     if (fl.kind === 'venous') {
       var sideOpen = (fl.id === 'svc' || fl.id === 'ivc') ? tvF : mvF;
       sp = 0.25 + 0.75 * sideOpen + 0.35 * kick;

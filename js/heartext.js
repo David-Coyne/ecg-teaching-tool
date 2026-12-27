@@ -469,14 +469,16 @@ var HeartExt = (function () {
     var lv = m.lv || 0, rv = m.rv || 0, a = m.a || 0, v = 0.6 * lv + 0.4 * rv;
     var now = performance.now(), dt = K.clamp(now - E.last, 0, 50);
     E.last = now;
-    E.press = Math.max((m.eject || 0) * (1 - (m.stall || 0)), E.press * Math.exp(-dt / 240));
+    E.press = m.press != null
+      ? Math.max(m.press * (1 - (m.stall || 0)), E.press * Math.exp(-dt / 240))
+      : Math.max((m.eject || 0) * (1 - (m.stall || 0)), E.press * Math.exp(-dt / 240));
     if (!E.params) E.params = {};
     var P = E.params;
     P.lv = lv; P.rv = rv; P.a = a; P.cpr = m.cpr || 0;
     P.zV = 0.17 * v + 0.12 * (m.cpr || 0);
     P.zA = 0.16 * a - 0.04 * v;
     /* Apical twist with a hint of elastic recoil as ejection pressure falls. */
-    P.tw = 0.30 * lv - 0.06 * rv + 0.035 * E.press;
+    P.tw = 0.30 * K.clamp(lv, 0, 1.1) - 0.06 * K.clamp(rv, 0, 1.1) + 0.035 * E.press;
     P.qv = m.quiverV || 0; P.qa = m.quiverA || 0; P.t = (m.simMs || 0) * 0.001;
     E.paramSrc = {
       mech: m, simMs: m.simMs || 0, lv: lv, rv: rv, a: a, cpr: m.cpr || 0,

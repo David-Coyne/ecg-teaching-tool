@@ -91,6 +91,9 @@ body{display:flex;flex-direction:column}
 #flowKey i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px;vertical-align:middle}
 #flowKey .deoxy i{background:#3f66b8}
 #flowKey .oxy i{background:#c22430}
+#haemoRead{position:absolute;left:8px;bottom:38px;z-index:8;pointer-events:none;max-width:62%;font-size:9px;font-weight:700;line-height:1.45;padding:3px 7px;border-radius:4px;background:rgba(6,11,24,.86);border:1px solid rgba(255,255,255,.14);color:#cfe3ff}
+#haemoRead b{color:#fff}
+#haemoRead .hp{color:#ffd27f}
 
 .phases{display:flex;gap:7px;flex-wrap:wrap;padding:5px 11px;background:#0a1020;border-top:1px solid rgba(255,255,255,.07)}
 .ph{display:flex;align-items:center;gap:4px;font-size:10px;color:#3d4d6a;transition:color .1s}
@@ -625,6 +628,7 @@ html,body{overscroll-behavior:none}
         <span class="deoxy"><i></i>Deoxygenated</span>
         <span class="oxy"><i></i>Oxygenated</span>
       </div>
+      <div id="haemoRead" aria-live="off"></div>
       <div id="errBox"></div>
       <div id="ischBadge"></div>
       <div id="murBadge"></div>
@@ -890,6 +894,10 @@ html,body{overscroll-behavior:none}
       <div class="srow"><div class="srh"><span class="slbl">T-wave Amplitude</span><span class="sval" id="dTA">100 %</span></div><input type="range" id="sTA" min="0" max="200" value="100" aria-label="T-wave amplitude"></div>
       <div class="srow"><div class="srh"><span class="slbl">P-wave Amplitude</span><span class="sval" id="dPA">100 %</span></div><input type="range" id="sPA" min="0" max="200" value="100" aria-label="P-wave amplitude"></div>
     </div>
+    <div class="ssec"><div class="ssect">Haemodynamics</div>
+      <div class="srow"><div class="srh"><span class="slbl">Preload (venous return)</span><span class="sval" id="dPreload">100 %</span></div><input type="range" id="sPreload" min="50" max="150" value="100" aria-label="Preload, venous return"></div>
+      <div class="srow"><div class="srh"><span class="slbl">Afterload (vascular resistance)</span><span class="sval" id="dAfterload">100 %</span></div><input type="range" id="sAfterload" min="50" max="150" value="100" aria-label="Afterload, vascular resistance"></div>
+    </div>
     <div class="ssec"><div class="ssect">Display</div>
       <div class="srow"><div class="srh"><span class="slbl">Gain</span><span class="sval" id="dGain">10 mm/mV</span></div><input type="range" id="sGain" min="5" max="40" value="10" aria-label="ECG gain"></div>
       <div class="srow"><div class="srh"><span class="slbl">Sweep Speed</span><span class="sval" id="dSpeed">25 mm/s</span></div><input type="range" id="sSpeed" min="10" max="50" value="25" step="5" aria-label="Sweep speed"></div>
@@ -912,6 +920,7 @@ html,body{overscroll-behavior:none}
 <script src="js/heartext.js"></script>
 <script src="js/heartdress.js"></script>
 <script src="js/heart3d.js"></script>
+<script src="js/haemo.js"></script>
 <script>(function(){
 'use strict';
 if(typeof RHYTHMS==='undefined'||typeof QUIZ_CASES==='undefined'){
@@ -919,7 +928,7 @@ if(typeof RHYTHMS==='undefined'||typeof QUIZ_CASES==='undefined'){
   if(eb0){eb0.style.display='flex';eb0.innerHTML='<strong>ECG data failed to load</strong><br><small>Please reload the page.</small>';}
   return;
 }
-var S={rhythm:RHYTHMS[0],bpm:70,pr:160,qrs:80,qt:400,st:0,tAmp:1,pAmp:1,gain:10,speed:25,showGrid:false,showCond:true,showLabels:true,masterIdx:0,isch:{terr:'off',pat:'nste',sev:0.8},murmur:null,murKind:null,elyte:null};
+var S={rhythm:RHYTHMS[0],bpm:70,pr:160,qrs:80,qt:400,st:0,tAmp:1,pAmp:1,gain:10,speed:25,showGrid:false,showCond:true,showLabels:true,preload:1,afterload:1,masterIdx:0,isch:{terr:'off',pat:'nste',sev:0.8},murmur:null,murKind:null,elyte:null};
 var ischPicked=false;
 var QUIZ_LEN=6;
 var quiz={on:false,phase:'id',case:null,answer:null,left:1,revealed:false,correct:0,asked:0,lastId:null,prev12:false,deck:[],i:0,idCorrect:0,murCorrect:0,murAsked:0,txCorrect:0,view12:null,opts:[]};
@@ -1044,6 +1053,12 @@ function ecgSamp(tMs,eff,lead,ctx,sidx){
 }
 function artSamp(tMs,eff,ctx){
   var type=eff.type,idx=S.masterIdx||0,tSec=idx*0.005;
+  if(haemo){
+    if(fx.active&&fx.flatUntil&&performance.now()<fx.flatUntil)return 18+Math.random()*7;
+    var resp=Math.sin(tSec*2*Math.PI*0.233)*1.6;
+    var jit=Math.sin(idx*1.71)*0.3+Math.sin(idx*3.14+0.5)*0.2;
+    return Math.max(2,haemo.artPressure()+resp+jit);
+  }
   var respPhase=tSec*2*Math.PI*0.233,respSwing=Math.sin(respPhase);
   var mayerSwing=Math.sin(tSec*2*Math.PI*0.09+1.4);
   var jitter=(Math.sin(idx*1.71)*0.35+Math.sin(idx*3.14+0.5)*0.25);
@@ -1120,6 +1135,61 @@ Gen.prototype._m1=function(dt,e){var rr=this._rr(e);this.ph+=dt/rr;var bi=this.m
 Gen.prototype._m2=function(dt,e){var rr=this._rr(e);this.ph+=dt/rr;var hQ=(this.m2c%3)!==2;if(this.ph>=1){this.ph-=1;this.cnt++;this.m2c++;}var s=this._ctx(hQ);s.tMs=this.ph*rr;return s;};
 Gen.prototype._chb=function(dt,e){this.chbP+=dt;if(this.chbP>=this.chbPRR)this.chbP-=this.chbPRR;var qRR=this._rr(e);this.chbQ+=dt;if(this.chbQ>=qRR){this.chbQ-=qRR;this.cnt++;}var s=this._ctx(true,0,this.chbP,this.chbQ);s.tMs=this.chbQ;return s;};
 var SR=200;
+/* Preload/afterload physics: a lumped circulation stepped with the ECG
+   generator. Electrical events (P, QRS) drive chamber elastance; pressures,
+   volumes, valve states, the ART trace and the BP readout all come from it. */
+var haemo=(typeof Haemo==='object'&&Haemo.create)?Haemo.create():null;
+window.HaemoSim=haemo;
+var _haemoDrives={},_haemoReadAt=0;
+function haemoConfigure(eff){
+  if(!haemo)return;
+  var qv=quiz.on&&quiz.case&&quiz.case.vitals;
+  var tgt=fx.vitals||qv||null;
+  var ischLv=1,ischRv=1;
+  if(S.isch&&S.isch.terr&&S.isch.terr!=='off'){
+    var hyp=(S.isch.sev||0)*0.3;
+    if(S.isch.terr==='lad'||S.isch.terr==='lm')ischLv*=1-hyp;
+    if(S.isch.terr==='rca')ischRv*=1-hyp;
+    if(S.isch.terr==='lcx')ischLv*=1-hyp*0.55;
+    if(S.isch.terr==='lm')ischRv*=1-hyp*0.4;
+  }
+  var cprSq=0;
+  if(fx.cpr){var cp=(performance.now()/600)%1;cprSq=cp<0.32?Math.pow(Math.sin((cp/0.32)*Math.PI),1.15):0;}
+  haemo.configure({
+    type:eff.type,mur:S.murmur,ischLv:ischLv,ischRv:ischRv,
+    vigor:fx.vigor||1,cpr:cprSq,
+    still:!!(fx.active&&fx.flatUntil&&performance.now()<fx.flatUntil),
+    targetMap:tgt?(tgt.sys+2*tgt.dia)/3:0,targetSys:tgt?tgt.sys:0,
+    preload:S.preload,afterload:S.afterload,
+    atrScale:eff.type==='aflut'?0.35:eff.type==='afib'?0:eff.type==='svt'?0.3:1,
+    atrDur:eff.type==='aflut'?0.09:0.13
+  });
+}
+/* Feed one generator step's electrical events into the circulation and
+   advance it. Shared by the live loop and trace hydration so the ART
+   history and the live trace are the same physics. */
+function haemoStep(eff,lctx,tMs,prevT,prevP){
+  if(!haemo)return;
+  var rrMs=eff.type==='afib'?gen.afRRs[gen.afRRi%gen.afRRs.length]:(60000/Math.max(20,eff.bpm));
+  var sysDur=Math.min(0.55,(eff.qt+40)/1000,0.68*rrMs/1000);
+  if(eff.type==='chb'){
+    if(prevP!==null&&prevP<28&&(lctx.pMs||0)>=28)haemo.onP();
+    if(prevT!==null&&prevT<80&&tMs>=80)haemo.onQRS(sysDur);
+  }else{
+    var pOn=eff.pr*0.08;
+    if(eff.type==='aflut'){
+      if((S.masterIdx%40)===0)haemo.onP();
+    }else if(eff.pAmp>0&&eff.type!=='afib'&&eff.type!=='vtach'&&eff.type!=='vfib'){
+      if(prevT!==null&&prevT<pOn&&tMs>=pOn)haemo.onP();
+    }
+    var qOn=eff.pr+(lctx.prOff||0);
+    if(lctx.hasQRS!==false&&prevT!==null&&
+       ((prevT<qOn&&tMs>=qOn)||(tMs<prevT&&tMs>=qOn))){
+      haemo.onQRS(sysDur);
+    }
+  }
+  haemo.step(DT/1000);
+}
 function Trace(cid,wid,lead){this.cv=document.getElementById(cid);this.ww=document.getElementById(wid);this.lead=lead;this.isArt=(lead==='ART');this.BUF=32768;this.buf=new Float32Array(this.BUF).fill(this.isArt?80:0);this.wh=0;this.gcv=document.createElement('canvas');this._resize();}
 Trace.prototype._resize=function(){if(!this.cv||!this.ww)return;var w=this.ww.clientWidth||1,h=this.ww.clientHeight||1,dpr=Math.min(2,window.devicePixelRatio||1);
   if(w===this.w&&h===this.h&&dpr===this._dpr&&this.ctx)return;
@@ -1795,6 +1865,29 @@ function animHeart(eff,ctx){
     mech.lv=Math.max(0,lvAct);mech.rv=Math.max(0,rvAct);
     mech.eject=eject;mech.avOpen=avOpen;mech.fill=avOpen;
     mech.kick=Math.max(0,aAct)*avOpen;
+    if(haemo){
+      /* Chamber motion, valve opening and ejection now come from the
+         circulation model: contraction depth follows actual volume change,
+         so preload, afterload and rhythm move the picture. Electrical
+         activation above still drives conduction and emissive cues. */
+      var dr=haemo.drives(_haemoDrives);
+      mech.lv=dr.lv;mech.rv=dr.rv;mech.a=dr.a;
+      mech.eject=dr.eject;mech.avOpen=dr.avOpen;mech.fill=dr.fill;
+      mech.kick=dr.kick;mech.press=dr.press;mech.paPress=dr.paPress;
+      mech.flow={mv:clamp01(haemo.qMv/300),tv:clamp01(haemo.qTv/300),
+        ao:clamp01(haemo.qAo/360),pv:clamp01(haemo.qPv/330),
+        vr:clamp01(haemo.qVr/160)};
+      if(now-_haemoReadAt>160){
+        _haemoReadAt=now;
+        var hrEl=document.getElementById('haemoRead');
+        if(hrEl){
+          hrEl.innerHTML='<span class="hp">'+haemo.phase+'</span> · LV <b>'+Math.max(0,Math.round(haemo.pLv))+
+            '</b> mmHg · Ao <b>'+Math.round(haemo.pAo)+'</b><br>EDV <b>'+Math.round(haemo.edv)+
+            '</b> mL · SV <b>'+Math.round(haemo.sv)+'</b> mL · EF <b>'+Math.round(haemo.ef)+
+            '</b>% · kick <b>'+Math.round(haemo.kickMl)+'</b> mL';
+        }
+      }
+    }
     mech.quiverA=quiverA;mech.quiverV=quiverV;mech.cpr=cprSq;
     mech.stall=(type==='vfib')?0.94:(type==='pea'||still)?0.98:0;
     mech.pea=type==='pea'||still;mech.vfib=type==='vfib'&&!still;
@@ -1911,6 +2004,10 @@ function updateVitals(eff,force){
   if(fx.arrest!=null)arrest=fx.arrest;
   var sys=arrest?Math.round(27+Math.random()*4):Math.round(baseSys+rSwing+(Math.random()-0.5)*2);
   var dia=arrest?Math.round(19+Math.random()*3):Math.round(baseDia+rSwing*0.4+(Math.random()-0.5)*2);
+  if(haemo&&!arrest&&haemo.sys>25){
+    sys=Math.round(haemo.sys+rSwing*0.5);
+    dia=Math.round(Math.min(haemo.dia,sys-6)+rSwing*0.2);
+  }
   var map=Math.round((sys+2*dia)/3);
   if(!hrEditing){
     var hrTxt=t==='vfib'?'\u2014':hr;
@@ -1937,7 +2034,7 @@ function updateVitals(eff,force){
   var elHR=document.getElementById('vHR');if(elHR)elHR.style.borderColor=crit?'rgba(255,68,102,.5)':'';
   var elBP=document.getElementById('vBP');if(elBP)elBP.style.borderColor=crit?'rgba(255,68,102,.5)':'';
 }
-var traces=[],gen=new Gen(),lastTs=null,DT=1000/SR,simCarry=0,paused=false,traceDirty=true,lastBeatCnt=0,prevTMs=null,show12=false,traces12=[],t12Inited=false,traces12art=null,lastHeartCtx={hasQRS:true};
+var traces=[],gen=new Gen(),lastTs=null,DT=1000/SR,simCarry=0,paused=false,traceDirty=true,lastBeatCnt=0,prevTMs=null,prevPMs=null,show12=false,traces12=[],t12Inited=false,traces12art=null,lastHeartCtx={hasQRS:true};
 function markTracesDirty(){traceDirty=true;}
 var _resizeQueued=false;
 function resizeAllTraces(){
@@ -1972,9 +2069,12 @@ function loop(ts){
     else{
       var dMs=Math.min(80,ts-lastTs);lastTs=ts;simCarry+=dMs;
       var n=Math.floor(simCarry/DT),step,i;simCarry-=n*DT;
+      haemoConfigure(eff);
       for(i=0;i<n;i++){
         step=gen.step(DT,eff);
         lctx=step.ctx;
+        haemoStep(eff,lctx,step.tMs,prevTMs,prevPMs);
+        prevPMs=lctx.pMs||0;
         if(show12&&t12Inited){
           for(var j=0;j<T12DEFS.length;j++){
             traces12[j].push(ecgSamp(step.tMs,eff,T12DEFS[j].lead,step.ctx,gen.idx));
@@ -2224,8 +2324,12 @@ function hydrateTraces(n){
   tempGen.m1b=gen.m1b;tempGen.m2c=gen.m2c;
   tempGen.chbP=gen.chbP;tempGen.chbQ=gen.chbQ;tempGen.chbPRR=gen.chbPRR;
   var to12=show12&&t12Inited;
+  haemoConfigure(eff);
+  var hPrevT=null,hPrevP=null;
   for(i=0;i<n;i++){
     step=tempGen.step(DT,eff);
+    haemoStep(eff,step.ctx,step.tMs,hPrevT,hPrevP);
+    hPrevT=step.tMs;hPrevP=step.ctx.pMs||0;
     if(to12){
       for(j=0;j<T12DEFS.length;j++)traces12[j].push(ecgSamp(step.tMs,eff,T12DEFS[j].lead,step.ctx,tempGen.idx));
       if(traces12art)traces12art.push(artSamp(step.tMs,eff,step.ctx));
@@ -2993,8 +3097,8 @@ function quizRelayout(){
 }
 function startQuiz(){
   if(quiz.on)return;
-  quiz.prevState={rhythm:S.rhythm,bpm:S.bpm,pr:S.pr,qrs:S.qrs,qt:S.qt,st:S.st,tAmp:S.tAmp,pAmp:S.pAmp,gain:S.gain,speed:S.speed,showGrid:S.showGrid,showCond:S.showCond,showLabels:S.showLabels,isch:{terr:S.isch.terr,pat:S.isch.pat,sev:S.isch.sev},murmur:S.murmur,murKind:S.murKind,elyte:S.elyte,leads:[traces[0]&&traces[0].lead,traces[1]&&traces[1].lead],show12:show12,paused:paused,soundOn:soundOn};
-  setMenuOpen(false);setIschOpen(false);setMurOpen(false);setElyteOpen(false);applyMurmur(null);applyElyte(null,{keepView:true});
+  quiz.prevState={rhythm:S.rhythm,bpm:S.bpm,pr:S.pr,qrs:S.qrs,qt:S.qt,st:S.st,tAmp:S.tAmp,pAmp:S.pAmp,gain:S.gain,speed:S.speed,showGrid:S.showGrid,showCond:S.showCond,showLabels:S.showLabels,preload:S.preload,afterload:S.afterload,isch:{terr:S.isch.terr,pat:S.isch.pat,sev:S.isch.sev},murmur:S.murmur,murKind:S.murKind,elyte:S.elyte,leads:[traces[0]&&traces[0].lead,traces[1]&&traces[1].lead],show12:show12,paused:paused,soundOn:soundOn};
+  setMenuOpen(false);setIschOpen(false);setMurOpen(false);setElyteOpen(false);applyMurmur(null);applyElyte(null,{keepView:true});S.preload=1;S.afterload=1;
   if(paused)setPaused(false);
   quiz.on=true;quiz.correct=0;quiz.asked=0;quiz.lastId=null;quiz.prev12=show12;quiz.case=null;
   quiz.idCorrect=0;quiz.murCorrect=0;quiz.murAsked=0;quiz.txCorrect=0;quiz.i=0;quiz.view12=null;quiz.deck=buildQuizDeck();
@@ -3016,6 +3120,8 @@ function exitQuiz(){
   if(p){
     S.rhythm=p.rhythm;S.bpm=p.bpm;S.pr=p.pr;S.qrs=p.qrs;S.qt=p.qt;S.st=p.st;S.tAmp=p.tAmp;S.pAmp=p.pAmp;S.gain=p.gain;S.speed=p.speed;S.showGrid=p.showGrid;S.showCond=p.showCond;
     if(p.showLabels!=null)S.showLabels=p.showLabels;
+    if(p.preload!=null)S.preload=p.preload;
+    if(p.afterload!=null)S.afterload=p.afterload;
     syncDisplayToggles();
     applyIsch({terr:p.isch.terr,pat:p.isch.pat,sev:p.isch.sev,keepView:true,resetPick:true});
     applyElyte(p.elyte||null,{keepView:true});
@@ -3322,6 +3428,8 @@ function syncSliders(){
   sv('sTA',S.tAmp*100);tx('dTA',Math.round(S.tAmp*100)+' %');
   sv('sPA',S.pAmp*100);tx('dPA',Math.round(S.pAmp*100)+' %');
   sv('sGain',S.gain);tx('dGain',S.gain+' mm/mV');
+  sv('sPreload',S.preload*100);tx('dPreload',Math.round(S.preload*100)+' %');
+  sv('sAfterload',S.afterload*100);tx('dAfterload',Math.round(S.afterload*100)+' %');
   sv('sSpeed',S.speed);tx('dSpeed',S.speed+' mm/s');
 }
 function initSettings(){
@@ -3342,6 +3450,8 @@ function initSettings(){
   bind('sTA','dTA','tAmp',function(v){return v/100;},function(v){return Math.round(v)+' %';});
   bind('sPA','dPA','pAmp',function(v){return v/100;},function(v){return Math.round(v)+' %';});
   bind('sGain','dGain','gain',null,function(v){return Math.round(v)+' mm/mV';});
+  bind('sPreload','dPreload','preload',function(v){return v/100;},function(v){return Math.round(v)+' %';});
+  bind('sAfterload','dAfterload','afterload',function(v){return v/100;},function(v){return Math.round(v)+' %';});
   bind('sSpeed','dSpeed','speed',null,function(v){return Math.round(v)+' mm/s';});
   var slBpm=document.getElementById('sBPM');
   if(slBpm)slBpm.addEventListener('input',function(){setDirectHR(parseFloat(slBpm.value));});

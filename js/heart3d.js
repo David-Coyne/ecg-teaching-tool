@@ -221,7 +221,7 @@ var Heart3D = (function () {
       var wr0 = wrap.getBoundingClientRect(), cr0 = cv.getBoundingClientRect();
       /* Fixed UI the labels must not cover: the flow legend and the lead chip. */
       var obs0 = [];
-      ['flowKey', 'viewLead'].forEach(function (id) {
+      ['flowKey', 'viewLead', 'haemoRead'].forEach(function (id) {
         var e = document.getElementById(id);
         if (!e || e.hidden) return;
         var r = e.getBoundingClientRect();
@@ -476,7 +476,7 @@ var Heart3D = (function () {
     else if (av > 0.5 && model.shut) { model.shut = false; model.early = 1; }
     model.early = (model.early || 0) * Math.exp(-dt / 190);
     o.early = model.early;
-    av = av * (0.52 + 0.48 * Math.max(model.early, K.clamp((mech.kick || 0) * 1.5, 0, 1)));
+    av = av * (0.85 + 0.15 * Math.max(model.early, K.clamp((mech.kick || 0) * 1.5, 0, 1)));
     if (mech.pea) { av = 0.3; ej = 0.06; o.early = 0; }
     if (mech.vfib) { av = 0.32 + 0.05 * Math.sin((mech.simMs || 0) * 0.021); ej = 0.1; o.early = 0; }
     if (mech.cpr) { av = Math.min(av, 1 - mech.cpr); ej = Math.max(ej, mech.cpr * 0.8); }
