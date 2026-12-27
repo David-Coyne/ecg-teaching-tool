@@ -36,27 +36,41 @@ body{display:flex;flex-direction:column}
 .explain-spot:before,.explain-spot:after{content:'';position:absolute;width:14px;height:14px;border:1.5px solid rgba(0,255,136,.7);pointer-events:none}
 .explain-spot:before{left:-7px;top:-7px;border-right:0;border-bottom:0}
 .explain-spot:after{right:-7px;bottom:-7px;border-left:0;border-top:0}
-.explain-card{position:fixed;z-index:151;width:min(340px,calc(100vw - 16px));pointer-events:auto;background:linear-gradient(180deg,#121c38 0%,#0c1428 100%);border:1px solid rgba(0,255,136,.28);border-radius:12px;box-shadow:0 16px 40px rgba(0,0,0,.5);padding:12px 12px 10px;color:#e8edf8;display:flex;flex-direction:column}
-.explain-copy{min-height:0;overflow:auto;flex:1 1 auto}
-.explain-kicker{font-size:9px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:#00ff88;margin-bottom:4px}
-.explain-card h2{font-size:14px;font-weight:700;line-height:1.3;margin:0 0 6px}
-.explain-watch{font-size:11px;line-height:1.4;color:#9fe7c4;margin:0 0 6px}
-.explain-body{font-size:12px;line-height:1.45;color:#c5d0e4;margin:0 0 8px}
-.explain-take{font-size:11px;line-height:1.4;color:#e8edf8;background:rgba(0,255,136,.08);border-left:2px solid #00ff88;padding:6px 8px;border-radius:0 6px 6px 0;margin:8px 0 8px;flex-shrink:0}
-.explain-controls{display:flex;flex-wrap:wrap;align-items:center;gap:6px;flex-shrink:0}
-.explain-controls .hbtn{min-height:32px}
-.explain-step{margin-left:auto;font-family:'Space Mono',monospace;font-size:10px;color:#8896b3}
-.explain-card .explain-x{position:absolute;top:8px;right:8px;background:none;border:0;color:#8896b3;font-size:16px;cursor:pointer;padding:2px 4px}
+.explain-caption{position:fixed;left:50%;bottom:78px;transform:translateX(-50%);z-index:152;width:min(640px,calc(100vw - 20px));pointer-events:none;text-align:center;padding:8px 14px 10px;border-radius:10px;background:linear-gradient(180deg,rgba(8,14,28,.18),rgba(6,11,24,.82));text-shadow:0 1px 8px rgba(0,0,0,.75)}
+.explain-kicker{font-size:10px;font-weight:700;letter-spacing:1.3px;text-transform:uppercase;color:#00ff88;margin-bottom:3px}
+.explain-caption p{margin:0;font-size:15px;line-height:1.35;font-weight:600;color:#f4f7ff}
+.explain-bar{position:fixed;left:0;right:0;bottom:0;z-index:153;pointer-events:auto;display:flex;align-items:center;gap:8px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(10,16,32,.92),rgba(8,12,24,.98));border-top:1px solid rgba(0,255,136,.22);box-shadow:0 -10px 28px rgba(0,0,0,.35)}
+.explain-bar .hbtn{min-width:36px;min-height:34px;padding:4px 8px;font-size:13px;color:#e8edf8}
+.explain-scrub{position:relative;flex:1 1 auto;min-width:0;height:28px;display:flex;align-items:center}
+.explain-scrub input{width:100%;height:4px;margin:0;accent-color:#00ff88;cursor:pointer}
+.explain-ticks{position:absolute;left:0;right:0;top:2px;height:8px;pointer-events:none}
+.explain-ticks i{position:absolute;top:0;width:2px;height:8px;margin-left:-1px;background:rgba(0,255,136,.7);border-radius:1px}
+.explain-time{font-family:'Space Mono',monospace;font-size:11px;color:#c5d0e4;white-space:nowrap;min-width:78px;text-align:right}
+.explain-bar .explain-x{background:none;border:0;color:#8896b3;font-size:16px;cursor:pointer;padding:4px 6px}
+body.explain-on{padding-bottom:118px}
+body.explain-haemo .explain-caption{bottom:214px}
 .quiz-on .live-cluster .explain-btn{display:none}
 .explain-spot{animation:explainGlow 2.4s ease-in-out infinite}
+.explain-wave{position:fixed;z-index:152;pointer-events:none;transform:translate(-50%,-120%);padding:1px 6px;border-radius:4px;background:rgba(6,11,24,.88);border:1px solid rgba(0,255,136,.7);color:#00ff88;font-size:10px;font-weight:800;letter-spacing:.4px;white-space:nowrap}
+.explain-wave[hidden]{display:none}
 @keyframes explainGlow{0%,100%{border-color:rgba(0,255,136,.75)}50%{border-color:rgba(0,255,136,1)}}
 @media (max-width:900px),(max-height:500px){
-  .explain-card{width:min(300px,calc(100vw - 12px));max-height:min(48vh,300px);overflow:hidden;padding:10px 10px 8px}
-  .explain-card h2{font-size:13px}
-  .explain-body,.explain-watch,.explain-take{font-size:11px}
+  .explain-caption{bottom:70px;padding:6px 10px 8px}
+  .explain-caption p{font-size:13px}
+  .explain-bar{gap:6px;padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+  .explain-time{font-size:10px;min-width:68px}
+  body.explain-on{padding-bottom:108px}
+  body.explain-haemo .explain-caption{bottom:196px}
 }
 @media (orientation:landscape) and (max-height:500px){
-  .explain-card{width:min(320px,42vw);max-height:min(78vh,250px)}
+  .explain-caption{bottom:52px;width:min(560px,calc(100vw - 16px))}
+  .explain-caption p{font-size:12px}
+  .explain-bar{padding:4px 8px calc(4px + env(safe-area-inset-bottom))}
+  .explain-bar .hbtn{min-height:30px;min-width:32px}
+  body.explain-on{padding-bottom:46px}
+  body.explain-on .hfoot{display:none}
+  body.explain-on .hwrap{min-height:84px}
+  body.explain-haemo .explain-caption{bottom:108px}
 }
 @media (max-width:900px){
   .explain-full{display:none}
@@ -592,7 +606,6 @@ html,body{overscroll-behavior:none}
   .explain-short{display:inline}
   .live-cluster{gap:6px}
   .live-cluster .pulse-dot{display:block}
-  .explain-card{width:min(300px,calc(100vw - 12px))}
   .menu-btn{width:36px;height:36px}
   .lp{flex:1 1 0}
   .rp{flex:2 1 0}
@@ -687,22 +700,21 @@ html,body{overscroll-behavior:none}
 <button type="button" class="orient-scrim" id="orientScrim" aria-label="Dismiss" hidden></button>
 <div class="explain-root" id="explainRoot" hidden>
   <div class="explain-spot" id="explainSpot" aria-hidden="true"></div>
-  <div class="explain-card" id="explainCard" role="dialog" aria-modal="false" aria-labelledby="explainTitle">
+  <div class="explain-wave" id="explainWave" hidden>P</div>
+  <div class="explain-caption" id="explainCaption" role="status" aria-live="polite">
+    <div class="explain-kicker" id="explainKicker">Sinus rhythm</div>
+    <p id="explainLine">This is sinus rhythm, the heart's normal pacemaker beat.</p>
+  </div>
+  <div class="explain-bar" id="explainBar" role="group" aria-label="Sinus rhythm explainer">
+    <button type="button" class="hbtn" id="explainPlay" aria-label="Pause">❚❚</button>
+    <div class="explain-scrub">
+      <div class="explain-ticks" id="explainTicks" aria-hidden="true"></div>
+      <input type="range" id="explainSeek" min="0" max="3600" value="0" step="1" aria-label="Explainer timeline">
+    </div>
+    <span class="explain-time" id="explainTime">0:00 / 0:36</span>
+    <button type="button" class="hbtn" id="explainMute" aria-pressed="false" aria-label="Mute narration">🔊</button>
+    <button type="button" class="hbtn" id="explainReplay" hidden>Replay</button>
     <button type="button" class="explain-x" id="explainClose" aria-label="Close explanation">&#10005;</button>
-    <div class="explain-copy">
-      <div class="explain-kicker" id="explainKicker">Live bedside</div>
-      <h2 id="explainTitle">What you are looking at</h2>
-      <p class="explain-watch" id="explainWatch"></p>
-      <p class="explain-body" id="explainBody"></p>
-    </div>
-    <p class="explain-take" id="explainTake"></p>
-    <div class="explain-controls">
-      <button type="button" class="hbtn" id="explainBack">Back</button>
-      <button type="button" class="hbtn" id="explainNext">Next</button>
-      <button type="button" class="hbtn" id="explainAuto" aria-pressed="false">Auto-play</button>
-      <button type="button" class="hbtn" id="explainSlow" aria-pressed="false">Slow-mo</button>
-      <span class="explain-step" id="explainStep">1 / 3</span>
-    </div>
   </div>
 </div>
 <div class="orient-hint" id="orientHint" role="dialog" aria-modal="true" aria-labelledby="orientHintTxt" hidden>
@@ -2017,27 +2029,29 @@ function loop(ts){
 var zoomOn=false,zoomForcedGrid=false;
 function syncCaptureButton(){
   var btn=document.getElementById('btnPause'),group=document.getElementById('capGroup'),printBtn=document.getElementById('btnPrint'),zoomBtn=document.getElementById('btnZoom'),zoomX=document.getElementById('btnZoomX'),zoomWrap=document.getElementById('zoomWrap');
+  var explaining=!!(window.ExplainTour&&ExplainTour.isOpen());
+  var held=paused&&!explaining;
   if(btn){
-    btn.classList.toggle('pause-on',paused);
-    btn.setAttribute('aria-pressed',paused?'true':'false');
+    btn.classList.toggle('pause-on',held);
+    btn.setAttribute('aria-pressed',held?'true':'false');
     btn.textContent='Capture ECG';
-    btn.setAttribute('aria-label',paused?'Release captured ECG':'Capture ECG');
+    btn.setAttribute('aria-label',held?'Release captured ECG':'Capture ECG');
   }
-  if(group)group.classList.toggle('captured',paused);
+  if(group)group.classList.toggle('captured',held);
   if(printBtn){
-    printBtn.tabIndex=paused?0:-1;
-    printBtn.setAttribute('aria-hidden',paused?'false':'true');
+    printBtn.tabIndex=held?0:-1;
+    printBtn.setAttribute('aria-hidden',held?'false':'true');
   }
   if(zoomBtn){
-    zoomBtn.tabIndex=paused?0:-1;
-    zoomBtn.setAttribute('aria-hidden',paused?'false':'true');
+    zoomBtn.tabIndex=held?0:-1;
+    zoomBtn.setAttribute('aria-hidden',held?'false':'true');
     zoomBtn.classList.toggle('on',zoomOn);
     zoomBtn.classList.toggle('zoom-on',zoomOn);
     zoomBtn.setAttribute('aria-pressed',zoomOn?'true':'false');
   }
   if(zoomWrap)zoomWrap.classList.toggle('zoom-on',zoomOn);
   if(zoomX){
-    var showX=paused&&zoomOn;
+    var showX=held&&zoomOn;
     zoomX.tabIndex=showX?0:-1;
     zoomX.setAttribute('aria-hidden',showX?'false':'true');
   }
@@ -3408,7 +3422,7 @@ function initSettings(){
       var loadBarEl=document.getElementById('loadBar');
       if(loadBarEl&&loadBarEl.classList.contains('load-open')){setLoadOpen(false);return;}
       if(show12)toggle12Lead();
-    }else if(!typing&&!e.target.closest('button,a,[role="button"],[contenteditable="true"]')&&(e.key===' '||e.code==='Space')){
+    }else if(!typing&&!(window.ExplainTour&&ExplainTour.isOpen())&&!e.target.closest('button,a,[role="button"],[contenteditable="true"]')&&(e.key===' '||e.code==='Space')){
       e.preventDefault();
       togglePause();
     }
@@ -3481,9 +3495,20 @@ window.EcgLive={
   },
   setPlane:setHeartPlane,
   setSlow:function(on){simRate=on?0.36:1;lastTs=null;simCarry=0;},
+  setPaused:function(on){setPaused(!!on);},
   setLoadOpen:setLoadOpen,
   loadOpen:function(){var b=document.getElementById('loadBar');return !!(b&&b.classList.contains('load-open'));},
-  closeSettings:function(){var sp=document.getElementById('sp'),c=document.getElementById('sclose');if(sp&&sp.classList.contains('open')&&c)c.click();}
+  closeSettings:function(){var sp=document.getElementById('sp'),c=document.getElementById('sclose');if(sp&&sp.classList.contains('open')&&c)c.click();},
+  setRhythmId:function(id){var r=rhythmById(id);if(r)selRhythm(r);},
+  beat:function(){var rr=60000/Math.max(30,S.bpm);return {tMs:(gen.ph||0)*rr,rr:rr,pr:S.pr,qrs:S.qrs,qt:S.qt,speed:S.speed};},
+  leadTrace:function(){
+    if(show12&&t12Inited&&traces12&&traces12.length){
+      var cell=document.getElementById('p12w_II');
+      if(cell&&cell.getBoundingClientRect().height>28)return traces12[4];
+      return traces12[traces12.length-1];
+    }
+    return traces[1]||null;
+  }
 };
 }());
 </script>
