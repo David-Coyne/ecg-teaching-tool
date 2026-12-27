@@ -304,9 +304,11 @@ var HeartSection = (function () {
     var hr = K.clamp((m.bpm || 70) / 70, 0.35, 2.3), s = 0;
     /* Veins fill the atria while the base descends in systole and again in early diastole;
        the ventricles fill fast at first, slow in diastasis, then take the atrial kick. */
-    if (f.kind === 'venous') s = 0.3 * Math.max(0.12, 0.3 + 0.5 * Math.max(m.lv || 0, m.rv || 0) + 0.5 * (open.early || 0) - 0.3 * (m.kick || 0));
-    else if (f.kind === 'av') s = 0.7 * open[f.id] * (0.22 + 0.95 * (open.early || 0) + 1.1 * (m.kick || 0));
-    else if (f.kind === 'art') s = 1.05 * (m.eject || 0) * (f.id === 'ao' || f.id === 'lvOut' ? open.aoGate : open.pvGate);
+    var pre = m.preload == null ? 0.5 : m.preload;
+    var svN = (m.sv == null ? 70 : m.sv) / 70;
+    if (f.kind === 'venous') s = 0.3 * (0.45 + 0.9 * pre) * Math.max(0.12, 0.3 + 0.5 * Math.max(m.lv || 0, m.rv || 0) + 0.5 * (open.early || 0) - 0.3 * (m.kick || 0));
+    else if (f.kind === 'av') s = 0.7 * open[f.id] * (0.22 + 0.95 * (open.early || 0) + 1.1 * (m.kick || 0)) * (0.55 + 0.7 * pre);
+    else if (f.kind === 'art') s = 1.05 * (m.eject || 0) * svN * (f.id === 'ao' || f.id === 'lvOut' ? open.aoGate : open.pvGate);
     else if (f.kind === 'regurg') s = 0.7 * (f.mur === 'mr' || f.mur === 'tr' ? m.eject || 0 : 1 - (m.eject || 0));
     else if (f.kind === 'shunt') s = 0.48 * (f.mur === 'vsd' ? m.eject || 0 : 0.65 + 0.35 * (m.eject || 0));
     return s * hr * (1 - (m.stall || 0));
@@ -316,12 +318,23 @@ var HeartSection = (function () {
   function setField(m) {
     var lv = m.lv || 0, rv = m.rv || 0, a = m.a || 0, cpr = m.cpr || 0;
     var v = 0.6 * lv + 0.4 * rv;
+    /* Volume, not just activation: diastole distends with preload, systole stops at the end-systolic volume. */
+    var vol = m.vol == null ? 1 : m.vol;
+    var empty = m.empty == null ? v : m.empty;
+    var ef = (m.edv && m.esv != null) ? (m.edv - m.esv) / m.edv : 0.58;
+    var squeeze = Math.max(empty * (0.34 + 0.98 * ef), v * 0.16);
+    /* Live volume sets cavity size in every phase: diastole fills to EDV, systole stops at ESV. */
+    var distend = vol - 1;
+    var after = m.afterload == null ? 0.5 : m.afterload;
     W.t = (m.simMs || 0) * 0.001;
-    W.lvx = 0.3 * lv + 0.1 * cpr; W.lvy = 0.1 * lv + 0.05 * cpr;
-    W.rvx = 0.24 * rv + 0.12 * cpr; W.rvy = 0.1 * rv + 0.05 * cpr;
+    W.lvx = 0.32 * lv * squeeze - 0.62 * distend + 0.1 * cpr; W.lvy = 0.11 * lv * squeeze - 0.18 * distend + 0.05 * cpr;
+    W.rvx = 0.26 * rv * squeeze - 0.54 * distend + 0.12 * cpr; W.rvy = 0.11 * rv * squeeze - 0.15 * distend + 0.05 * cpr;
     /* Atria empty with the P wave and refill as the descending base stretches them. */
     W.la = 0.28 * a - 0.07 * lv; W.ra = 0.28 * a - 0.07 * rv;
-    W.d = 0.13 * v + 0.03 * cpr;
+    /* Isovolumetric contraction shortens the long axis while the cavity is still full.
+       Higher afterload keeps that strain going until aortic pressure is reached. */
+    var iso = (m.phase === 'ivc') ? v * (0.035 + 0.07 * after) : 0;
+    W.d = 0.13 * v + 0.03 * cpr + iso;
     W.qa = m.quiverA || 0; W.qv = m.quiverV || 0;
   }
 

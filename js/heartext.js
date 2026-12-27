@@ -187,12 +187,20 @@ var HeartExt = (function () {
     if (!E) return;
     HeartSection.setField(m);
     var lv = m.lv || 0, rv = m.rv || 0, v = 0.6 * lv + 0.4 * rv, t = (m.simMs || 0) * 0.001;
-    var zV = 0.18 * v + 0.12 * (m.cpr || 0), zA = 0.17 * (m.a || 0) - 0.045 * v, tw = 0.34 * lv - 0.07 * rv;
+    var empty = m.empty == null ? v : m.empty;
+    var vol = m.vol == null ? 1 : m.vol;
+    var ef = (m.edv && m.esv != null) ? (m.edv - m.esv) / m.edv : 0.58;
+    var zV = 0.2 * Math.max(empty * (0.34 + 0.98 * ef), v * 0.2) + 0.12 * (m.cpr || 0) - 0.28 * (vol - 1);
+    if (m.phase === 'ivc') zV += 0.03 * v * (0.4 + (m.afterload == null ? 0.5 : m.afterload));
+    var zA = 0.17 * (m.a || 0) - 0.045 * empty, tw = (0.34 * lv - 0.07 * rv) * (0.55 + 0.45 * empty);
     E.atrial = m.a || 0;
-    /* Arterial pressure: rises with ejection, then runs off through diastole. */
+    /* Arterial pressure: rises with ejection, then runs off through diastole. Pulse size follows stroke volume. */
     var now = performance.now(), dt = K.clamp(now - E.last, 0, 50);
     E.last = now;
-    E.press = Math.max((m.eject || 0) * (1 - (m.stall || 0)), E.press * Math.exp(-dt / 240));
+    var svN = (m.sv == null ? 70 : m.sv) / 70;
+    var ppN = ((m.sys == null ? 120 : m.sys) - (m.dia == null ? 80 : m.dia)) / 40;
+    var pulse = (m.eject || 0) * (1 - (m.stall || 0)) * (0.35 + 0.65 * svN) * (0.72 + 0.28 * ppN);
+    E.press = Math.max(pulse, E.press * Math.exp(-dt / 240));
     for (var i = 0; i < E.soft.length; i++) deform(E.soft[i], zV, zA, tw, m.quiverV || 0, m.quiverA || 0, t);
     shade(E.body);
   }

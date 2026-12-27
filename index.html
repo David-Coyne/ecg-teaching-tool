@@ -263,10 +263,10 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:13px;heigh
 .p12strip .p12cell{flex:1;min-width:0;height:100%}
 .p12row-content{flex:1;display:flex;align-items:stretch;min-width:0;min-height:0}
 .p12-num{width:auto;padding:3px 7px;margin:0}
-.cbar{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto auto auto;align-items:stretch;flex-shrink:0;background:#0e1630;border-top:1px solid rgba(255,255,255,.07);overflow:hidden}
-.clabs{grid-column:1;grid-row:1 / span 4;display:grid;grid-template-rows:subgrid;align-items:center;padding:0 7px;border-right:1px solid rgba(255,255,255,.08);background:rgba(0,0,0,.18)}
+.cbar{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto auto auto auto;align-items:stretch;flex-shrink:0;background:#0e1630;border-top:1px solid rgba(255,255,255,.07);overflow:hidden}
+.clabs{grid-column:1;grid-row:1 / span 5;display:grid;grid-template-rows:subgrid;align-items:center;padding:0 7px;border-right:1px solid rgba(255,255,255,.08);background:rgba(0,0,0,.18)}
 .clabs #rbarLbl{display:inline-flex;align-items:center;justify-content:center;margin:0;padding:2px 8px;border-radius:12px;border:1px solid rgba(0,255,136,.35);background:rgba(0,255,136,.08);color:#7dffb8;font-size:10px;font-weight:600;letter-spacing:.3px;text-transform:none;line-height:1.25}
-.clabs .imenu-btn,.clabs .mmenu-btn,.clabs .emenu-btn,.clabs #rbarLbl,.imenu-wrap{width:100%;box-sizing:border-box;text-align:center}
+.clabs .imenu-btn,.clabs .mmenu-btn,.clabs .emenu-btn,.clabs .lmenu-btn,.clabs #rbarLbl,.imenu-wrap{width:100%;box-sizing:border-box;text-align:center}
 .imenu-wrap{position:relative;display:flex;align-items:center}
 .imenu-wrap.open .imenu-btn,.mur-wrap.open .mmenu-btn,.elyte-wrap.open .emenu-btn{padding-right:16px}
 .imenu-x,.emenu-x{position:absolute;top:50%;right:3px;z-index:5;width:14px;height:14px;padding:0;border:0;border-radius:50%;background:#ff4466;color:#fff;font-size:8px;font-weight:800;line-height:1;cursor:pointer;display:none;align-items:center;justify-content:center;transform:translateY(-50%);box-shadow:0 1px 4px rgba(0,0,0,.4)}
@@ -278,6 +278,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:13px;heigh
 .mur-wrap.open .mmenu-btn:not(.on){color:#6af0c8;border-color:rgba(0,221,180,.35);background:rgba(0,221,180,.1)}
 .mur-wrap .imenu-x{background:#1aa88a}
 .mur-wrap .imenu-x:hover{background:#2ec9a8}
+.load-wrap.open .lmenu-btn{padding-right:16px}
 .elyte-wrap.open .emenu-btn{box-shadow:0 0 0 1px rgba(255,187,85,.4)}
 .elyte-wrap.open .emenu-btn:not(.on){color:#ffd089;border-color:rgba(255,187,85,.35);background:rgba(255,187,85,.1)}
 .elyte-wrap .emenu-x{background:#c9841a}
@@ -287,6 +288,19 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:13px;heigh
 .cbar > #ischBar{grid-row:2;border-top:1px solid rgba(255,255,255,.05)}
 .cbar > #murBar{grid-row:3;border-top:1px solid rgba(255,255,255,.05)}
 .cbar > #elyteBar{grid-row:4;border-top:1px solid rgba(255,255,255,.05)}
+.cbar > #loadBar{grid-row:5;border-top:1px solid rgba(255,255,255,.05)}
+.load-wrap.open .lmenu-btn{box-shadow:0 0 0 1px rgba(120,180,255,.4)}
+.load-wrap.open .lmenu-btn:not(.on){color:#b7d4ff;border-color:rgba(120,180,255,.4);background:rgba(80,140,220,.12)}
+.load-wrap .imenu-x{background:#3d6cb0}
+.lmenu-btn{padding:2px 8px;border-radius:12px;font-size:10px;cursor:pointer;white-space:nowrap;line-height:1.25;border:1px solid rgba(255,255,255,.07);background:rgba(255,255,255,.04);color:#8896b3}
+.loadbar .load{display:flex;flex:1 1 auto;min-width:0;align-items:center;gap:8px;overflow-x:auto;padding:0}
+.loadbar .load label{display:flex;align-items:center;gap:4px;font-size:10px;color:#9aabc8;white-space:nowrap}
+.loadbar .load input{width:72px}
+.load-read{font-family:'Space Mono',monospace;font-size:10px;color:#d5e4ff;white-space:nowrap}
+#loadBar{overflow:hidden;pointer-events:none}
+#loadBar .load{max-width:0;opacity:0;transform:translateX(-10px);transition:max-width .28s ease,opacity .2s ease,transform .28s ease}
+#loadBar.load-open{overflow-x:auto;overflow-y:hidden;pointer-events:auto}
+#loadBar.load-open .load{max-width:100%;opacity:1;transform:none}
 .imenu-btn,.mmenu-btn,.emenu-btn{padding:2px 8px;border-radius:12px;font-size:10px;cursor:pointer;white-space:nowrap;transition:.18s;flex-shrink:0;line-height:1.25;border:1px solid rgba(255,255,255,.07);background:rgba(255,255,255,.04);color:#8896b3}
 .imenu-btn:hover,.mmenu-btn:hover,.emenu-btn:hover{background:rgba(255,255,255,.08);color:#e8edf8}
 .clabs .imenu-btn.on,.imenu-btn.on{background:rgba(255,68,102,.22);border-color:rgba(255,68,102,.55);color:#ff7a94}
@@ -314,7 +328,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:13px;heigh
 #ischBar:not(.isch-step-terr) #ischTerrRow,
 #ischBar:not(.isch-step-terr) .isch-h{display:none}
 @media (prefers-reduced-motion:reduce){
-  #ischBar .isch,#murBar .mur,#elyteBar .elyte,.cap-print,#btnZoom{transition:none}
+  #ischBar .isch,#murBar .mur,#elyteBar .elyte,#loadBar .load,.cap-print,#btnZoom{transition:none}
   .orient-phone-body{animation:none}
 }
 #murBar:not(.mur-open) #murLesRow,
@@ -415,10 +429,12 @@ html,body{overscroll-behavior:none}
   .trI,.trII{border-bottom:1px solid rgba(255,255,255,.08)}
   .cbar{padding-left:max(0px,env(safe-area-inset-left));padding-right:max(0px,env(safe-area-inset-right));padding-bottom:max(0px,env(safe-area-inset-bottom))}
   .cbar > .rbar{min-height:40px}
+  .loadbar .load input{width:64px}
+  #loadBar:not(.load-open){max-height:0;min-height:0;border-top-width:0}
   .rbar{position:relative;z-index:80;flex-wrap:nowrap;overflow-x:auto;gap:4px;padding:4px 8px}
   .clabs{padding-left:max(6px,env(safe-area-inset-left))}
   .rnow{display:none!important}
-  .imenu-btn,.mmenu-btn,.emenu-btn{min-height:36px;padding:6px 8px;font-size:12px}
+  .imenu-btn,.mmenu-btn,.emenu-btn,.lmenu-btn{min-height:36px;padding:6px 8px;font-size:12px}
   .imenu-x,.emenu-x{width:28px;height:28px;right:0;font-size:12px}
   .ischbar .ibtn,.murbar .ibtn,.elytebar .ibtn{min-height:36px;padding:6px 10px;font-size:12px}
   .clabs #rbarLbl{display:inline-flex;min-height:36px}
@@ -477,7 +493,7 @@ html,body{overscroll-behavior:none}
   .hbtn{padding:4px 8px;font-size:10px;color:#d5deee;border-color:rgba(255,255,255,.18)}
   .hquick{gap:4px}
   .menu-btn,.rmenu-btn{width:36px;height:36px}
-  .imenu-btn,.mmenu-btn,.emenu-btn{min-height:32px;padding:4px 8px;font-size:11px}
+  .imenu-btn,.mmenu-btn,.emenu-btn,.lmenu-btn{min-height:32px;padding:4px 8px;font-size:11px}
   .ischbar .ibtn,.murbar .ibtn,.elytebar .ibtn{min-height:32px;padding:4px 8px}
   .main{flex-direction:row}
   .lp-split{display:block}
@@ -533,10 +549,12 @@ html,body{overscroll-behavior:none}
   .menu-btn{width:36px;height:36px}
   .lp{flex:1 1 0}
   .rp{flex:2 1 0}
+  .loadbar.load-open .load{flex-wrap:wrap;row-gap:2px}
+  .loadbar.load-open .load-read{flex:1 0 100%;max-width:100%;white-space:normal}
   .tlabel{width:40px}
   .lead-select,.lead-static{width:38px;font-size:14px;padding:3px 0}
   .rbar{gap:3px;padding:4px 6px}
-  .imenu-btn,.mmenu-btn,.emenu-btn{min-height:36px;padding:6px 8px;font-size:11px}
+  .imenu-btn,.mmenu-btn,.emenu-btn,.lmenu-btn{min-height:36px;padding:6px 8px;font-size:11px}
   .rbtn{min-height:36px;padding:6px 8px;font-size:11px}
   .qbar{padding:6px 8px;gap:5px}
   .q-scene{max-height:none;overflow:visible}
@@ -554,13 +572,13 @@ html,body{overscroll-behavior:none}
   #txFx{left:6px;right:6px;padding:6px 8px}
 }
 @media (max-width:380px){
-  .imenu-btn,.mmenu-btn,.emenu-btn{min-height:36px;padding:6px 8px;font-size:11px}
+  .imenu-btn,.mmenu-btn,.emenu-btn,.lmenu-btn{min-height:36px;padding:6px 8px;font-size:11px}
   .hquick .hbtn{min-height:36px;padding:6px 8px;font-size:12px}
-  .clabs #rbarLbl,.imenu-btn,.mmenu-btn,.emenu-btn{font-size:11px}
+  .clabs #rbarLbl,.imenu-btn,.mmenu-btn,.emenu-btn,.lmenu-btn{font-size:11px}
   .q-opt{min-height:40px;padding:6px}
 }
 @media (min-width:700px) and (max-width:1200px){
-  .rbtn,.imenu-btn,.mmenu-btn,.emenu-btn,.ischbar .ibtn,.murbar .ibtn,.elytebar .ibtn,.hquick .hbtn,.hnav .hbtn,.ctr-btn{min-height:36px}
+  .rbtn,.imenu-btn,.mmenu-btn,.emenu-btn,.lmenu-btn,.ischbar .ibtn,.murbar .ibtn,.elytebar .ibtn,.hquick .hbtn,.hnav .hbtn,.ctr-btn{min-height:36px}
   .rbtn{padding:6px 10px;font-size:12px}
   .hbtn{padding:6px 10px;font-size:12px}
   .isch-sev input[type=range]{height:32px;background:transparent}
@@ -822,6 +840,10 @@ html,body{overscroll-behavior:none}
     <button type="button" class="emenu-btn" id="btnElyte" aria-label="Electrolyte imbalance" aria-pressed="false" aria-expanded="false" aria-controls="elyteBar">Electrolytes</button>
     <button type="button" class="emenu-x" id="btnElyteX" aria-label="Close electrolytes">&#10005;</button>
   </div>
+  <div class="imenu-wrap load-wrap" id="loadWrap">
+    <button type="button" class="lmenu-btn" id="btnLoad" aria-label="Preload and afterload" aria-pressed="false" aria-expanded="false" aria-controls="loadBar">Loads</button>
+    <button type="button" class="imenu-x" id="btnLoadX" aria-label="Close loads">&#10005;</button>
+  </div>
 </div>
 <div class="rbar" id="rbar">
   <span class="rnow" id="rNow">Sinus Rhythm</span>
@@ -885,6 +907,13 @@ html,body{overscroll-behavior:none}
     <div class="isch-note" id="elyteNote">Electrolytes off. Pick a pattern to start.</div>
   </div>
 </div>
+<div class="rbar loadbar" id="loadBar" inert>
+  <div class="load" id="loadBox">
+    <label>Preload <input type="range" id="sPre" min="0" max="100" value="50" aria-label="Preload"><span id="dPre">Normal</span></label>
+    <label>Afterload <input type="range" id="sAfter" min="0" max="100" value="50" aria-label="Afterload"><span id="dAfter">Normal</span></label>
+    <span class="load-read" id="loadRead">EDV 120 · ESV 50 · SV 70 · EF 58% · CO 4.9</span>
+  </div>
+</div>
 </div>
 <div class="rbar tbar" id="tbar"><span class="rlbl" id="tbarLbl">Treat</span></div>
 <div class="sov" id="sov"></div>
@@ -923,6 +952,7 @@ html,body{overscroll-behavior:none}
 <script src="js/heartext.js"></script>
 <script src="js/heartdress.js"></script>
 <script src="js/heart3d.js"></script>
+<script src="js/heartload.js"></script>
 <script>(function(){
 'use strict';
 var S={rhythm:RHYTHMS[0],bpm:70,pr:160,qrs:80,qt:400,st:0,tAmp:1,pAmp:1,gain:10,speed:25,showGrid:false,showCond:true,masterIdx:0,isch:{terr:'off',pat:'nste',sev:0.8},murmur:null,murKind:null,elyte:null};
@@ -1057,6 +1087,7 @@ function artSamp(tMs,eff,ctx){
   else if(type==='brady'){baseSys=126;baseDia=68;}
   else if(type==='tachy'){baseSys=114;baseDia=84;}
   else if(type==='svt'){baseSys=102;baseDia=72;}
+  if(window.HeartLoad){var hl=HeartLoad.state();baseSys=hl.sys*(baseSys/120);baseDia=hl.dia*(baseDia/80);}
   var qv=quiz.on&&quiz.case&&quiz.case.vitals;
   if(qv){baseSys=qv.sys;baseDia=qv.dia;}
   if(fx.vitals){baseSys=fx.vitals.sys;baseDia=fx.vitals.dia;}
@@ -1072,7 +1103,9 @@ function artSamp(tMs,eff,ctx){
     var runoffPause=tMs>0?pp*0.3*Math.exp(-tMs/450):0;
     return Math.max(40,diaP-10+runoffPause+jitter);
   }
-  var ptt=70,qrsStart=type==='chb'?80:eff.pr,t0=qrsStart+ptt;
+  var ptt=70,qrsStart=type==='chb'?80:eff.pr;
+  if(window.HeartLoad)ptt=24+HeartLoad.state().ivc;
+  var t0=qrsStart+ptt;
   var dt=tMs-t0;
   if(dt<0){
     if(type==='chb')dt+=60000/Math.max(20,eff.bpm);
@@ -1645,20 +1678,24 @@ function animHeart(eff,ctx){
     rvAct=Math.min(1,rvAct*1.1+0.06);
   }
   var vAct=Math.max(lvAct,rvAct);
-  var ejectS=qS+Math.max(28,(qE-qS)*0.5);
-  var ejectE=tS+(tE-tS)*0.62;
-  var eject=0;
-  if(tMs>=ejectS&&tMs<=ejectE){
+  var load = window.HeartLoad ? HeartLoad.step({
+    tMs:tMs, rr:rr, qt:qt, pr:pr, qrs:qrs, type:type, bpm:eff.bpm,
+    hasQRS:ctx.hasQRS!==false, stall:(type==='vfib'||type==='pea')?1:0, now:now
+  }) : null;
+  var ejectS=qS+(load?load.ivc:Math.max(28,(qE-qS)*0.5));
+  var ejectE=load?Math.min(tE-8, ejectS+load.ejectMs):tS+(tE-tS)*0.62;
+  var eject=load?load.eject:0;
+  if(!load&&tMs>=ejectS&&tMs<=ejectE){
     var up=clamp01((tMs-ejectS)/28);
     var dn=clamp01((ejectE-tMs)/36);
     eject=up*dn*clamp01((vAct-0.2)/0.45);
   }
-  var avOpen=1-clamp01((vAct-0.06)/0.32);
+  var avOpen=load?load.avOpen:1-clamp01((vAct-0.06)/0.32);
   if(type==='vfib'){lvAct=0;rvAct=0;aAct=0;vAct=0;eject=0;avOpen=0.3;}
   if(type==='pea'){lvAct=0;rvAct=0;aAct=0;vAct=0;eject=0;avOpen=0.18;}
   if(fx.vigor&&fx.vigor!==1){lvAct=clamp01(lvAct*fx.vigor);rvAct=clamp01(rvAct*fx.vigor);vAct=Math.max(lvAct,rvAct);}
   var still=fx.active&&fx.flatUntil&&now<fx.flatUntil;
-  if(still){lvAct=0;rvAct=0;aAct=0;vAct=0;eject=0;avOpen=0.12;}
+  if(still){lvAct=0;rvAct=0;aAct=0;vAct=0;eject=0;avOpen=0.12;if(load){load.vol=load.edv/120;load.empty=0;}}
   if(S.isch&&S.isch.terr&&S.isch.terr!=='off'&&!still){
     var hyp=(S.isch.sev||0)*0.3;
     if(S.isch.terr==='lad'||S.isch.terr==='lm')lvAct*=1-hyp;
@@ -1708,6 +1745,10 @@ function animHeart(eff,ctx){
     Heart3D.update({
       a:Math.max(0,aAct),lv:Math.max(0,lvAct),rv:Math.max(0,rvAct),
       eject:eject,avOpen:avOpen,fill:avOpen,kick:Math.max(0,aAct)*avOpen,
+      vol:load?load.vol:1,empty:load?load.empty:Math.max(lvAct,rvAct),
+      sv:load?load.sv:70,edv:load?load.edv:120,esv:load?load.esv:50,
+      sys:load?load.sys:120,dia:load?load.dia:80,
+      phase:load?load.phase:'fill',preload:load?load.preload:0.5,afterload:load?load.afterload:0.5,
       quiverA:quiverA,quiverV:quiverV,cpr:cprSq,
       stall:(type==='vfib')?0.94:(type==='pea'||still)?0.98:0,
       pea:type==='pea'||still,vfib:type==='vfib'&&!still,
@@ -1717,7 +1758,9 @@ function animHeart(eff,ctx){
     });
   }
   updateLeadView();
+  if(window.HeartLoad&&now-lastLoadPaint>120){lastLoadPaint=now;paintLoad();}
 }
+var lastLoadPaint=0;
 function updateLabels(){
   LDEFS.forEach(function(d){var el=document.getElementById(d.id);if(el)el.style.display='none';});
   ILDEFS.forEach(function(d){var el=document.getElementById(d.id);if(el)el.style.display='none';});
@@ -1805,6 +1848,11 @@ function updateVitals(eff){
   var tSec=now*0.001,rSwing=Math.sin(tSec*2*Math.PI*0.233)*4.2;
   var baseSys=t==='vfib'?27:t==='vtach'?76:t==='chb'?142:t==='brady'?126:t==='tachy'?114:t==='svt'?102:120;
   var baseDia=t==='vfib'?19:t==='vtach'?54:t==='chb'?56:t==='brady'?68:t==='tachy'?84:t==='svt'?72:80;
+  if(window.HeartLoad&&t!=='vfib'&&t!=='pea'){
+    var hs=HeartLoad.state();
+    baseSys=hs.sys*(baseSys/120);
+    baseDia=hs.dia*(baseDia/80);
+  }
   var qv=quiz.on&&quiz.case&&quiz.case.vitals;
   if(qv){baseSys=qv.sys;baseDia=qv.dia;}
   if(fx.vitals){baseSys=fx.vitals.sys;baseDia=fx.vitals.dia;}
@@ -1819,6 +1867,7 @@ function updateVitals(eff){
     var vm=document.getElementById('mHRv');if(vm)vm.textContent=hr;
   }
   var bpEl=document.getElementById('vBPv');
+  paintLoad();
   if(bpEl){
     if(arrest){
       bpEl.innerHTML=t==='pea'?'0/0 <span class="tn-map">(0)</span>':'<span style="font-size:14px;color:#ff4466">UNMEAS</span>';
@@ -2328,6 +2377,35 @@ function initElyte(){
     window.__ecgDebug.setElyte=function(id){applyElyte(id||null);return this.probe();};
   }
 }
+function loadWord(v){return v<0.34?'Low':v>0.66?'High':'Normal';}
+function paintLoad(){
+  if(!window.HeartLoad)return;
+  var s=HeartLoad.state();
+  var read=document.getElementById('loadRead');
+  if(read)read.textContent='EDV '+Math.round(s.edv)+' · ESV '+Math.round(s.esv)+' · SV '+Math.round(s.sv)+' · EF '+Math.round(s.ef)+'% · CO '+s.co.toFixed(1)+' · '+Math.round(s.sys)+'/'+Math.round(s.dia);
+  var dp=document.getElementById('dPre'), da=document.getElementById('dAfter');
+  if(dp)dp.textContent=loadWord(HeartLoad.preload());
+  if(da)da.textContent=loadWord(HeartLoad.afterload());
+}
+function setLoadOpen(on){
+  var bar=document.getElementById('loadBar'), btn=document.getElementById('btnLoad'), wrap=document.getElementById('loadWrap');
+  if(!bar||!btn)return;
+  bar.classList.toggle('load-open',!!on);
+  if(on)bar.removeAttribute('inert'); else bar.setAttribute('inert','');
+  btn.setAttribute('aria-expanded',on?'true':'false');
+  btn.setAttribute('aria-pressed',on?'true':'false');
+  if(wrap)wrap.classList.toggle('open',!!on);
+}
+function initLoad(){
+  var pre=document.getElementById('sPre'), aft=document.getElementById('sAfter');
+  var btn=document.getElementById('btnLoad'), x=document.getElementById('btnLoadX');
+  if(pre)pre.addEventListener('input',function(){HeartLoad.setPreload(pre.value/100);paintLoad();});
+  if(aft)aft.addEventListener('input',function(){HeartLoad.setAfterload(aft.value/100);paintLoad();});
+  if(btn)btn.addEventListener('click',function(){setLoadOpen(!document.getElementById('loadBar').classList.contains('load-open'));});
+  if(x)x.addEventListener('click',function(){setLoadOpen(false);});
+  setLoadOpen(false);
+  paintLoad();
+}
 function init12Lead(){if(t12Inited)return;traces12=T12DEFS.map(function(d){var cv=document.getElementById(d.cid);if(cv){cv.setAttribute('role','img');cv.setAttribute('aria-label',d.lead+' ECG trace');}return new Trace(d.cid,d.wid,d.lead);});var artCv=document.getElementById('cv12_ART');if(artCv){artCv.setAttribute('role','img');artCv.setAttribute('aria-label','Arterial pressure trace');}traces12art=new Trace('cv12_ART','p12w_ART','ART');t12Inited=true;traces12.forEach(function(tr){tr._resize();});traces12art._resize();hydrateTraces(1600);}
 function toggle12Lead(user){
   show12=!show12;
@@ -2827,7 +2905,7 @@ function quizRelayout(){
 function startQuiz(){
   if(quiz.on)return;
   quiz.prevState={rhythm:S.rhythm,bpm:S.bpm,pr:S.pr,qrs:S.qrs,qt:S.qt,st:S.st,tAmp:S.tAmp,pAmp:S.pAmp,gain:S.gain,speed:S.speed,showGrid:S.showGrid,showCond:S.showCond,isch:{terr:S.isch.terr,pat:S.isch.pat,sev:S.isch.sev},murmur:S.murmur,murKind:S.murKind,elyte:S.elyte,leads:[traces[0]&&traces[0].lead,traces[1]&&traces[1].lead],show12:show12,paused:paused,soundOn:soundOn};
-  setMenuOpen(false);setIschOpen(false);setMurOpen(false);setElyteOpen(false);applyMurmur(null);applyElyte(null,{keepView:true});
+  setMenuOpen(false);setIschOpen(false);setMurOpen(false);setElyteOpen(false);setLoadOpen(false);applyMurmur(null);applyElyte(null,{keepView:true});
   if(paused)setPaused(false);
   quiz.on=true;quiz.correct=0;quiz.asked=0;quiz.lastId=null;quiz.prev12=show12;quiz.case=null;
   quiz.idCorrect=0;quiz.murCorrect=0;quiz.murAsked=0;quiz.txCorrect=0;quiz.i=0;quiz.view12=null;quiz.deck=buildQuizDeck();
@@ -2840,7 +2918,7 @@ function startQuiz(){
 }
 function exitQuiz(){
   if(!quiz.on)return;
-  setIschOpen(false);setMurOpen(false);setElyteOpen(false);applyMurmur(null);
+  setIschOpen(false);setMurOpen(false);setElyteOpen(false);setLoadOpen(false);applyMurmur(null);
   quiz.on=false;quiz.revealed=false;quiz.phase='id';quiz.case=null;
   clearFx();
   document.body.classList.remove('quiz-on','quiz-revealed','quiz-tx','quiz-done','tx-busy');
@@ -3245,6 +3323,8 @@ function initSettings(){
       if(murBarEl&&murBarEl.classList.contains('mur-open')){setMurOpen(false);return;}
       var elyteBarEl=document.getElementById('elyteBar');
       if(elyteBarEl&&elyteBarEl.classList.contains('elyte-open')){setElyteOpen(false);return;}
+      var loadBarEl=document.getElementById('loadBar');
+      if(loadBarEl&&loadBarEl.classList.contains('load-open')){setLoadOpen(false);return;}
       if(show12)toggle12Lead();
     }else if(!typing&&!e.target.closest('button,a,[role="button"],[contenteditable="true"]')&&(e.key===' '||e.code==='Space')){
       e.preventDefault();
@@ -3254,7 +3334,7 @@ function initSettings(){
 window.addEventListener('resize',resizeAllTraces);
 window.addEventListener('load',function(){
   traces=[new Trace('c1','w1','I'),new Trace('c2','w2','II'),new Trace('c3','w3','ART')];
-  initRhythm();initSettings();initIsch();initMur();initElyte();initQuiz();initMobile();initHeartPaneResize();syncSliders();selRhythm(RHYTHMS[0]);
+  initRhythm();initSettings();initIsch();initMur();initElyte();initLoad();initQuiz();initMobile();initHeartPaneResize();syncSliders();selRhythm(RHYTHMS[0]);
   for(var li=0;li<2;li++){
     (function(idx){
       var sel=document.getElementById('selLead'+idx);
