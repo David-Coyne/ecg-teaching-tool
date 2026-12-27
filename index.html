@@ -242,6 +242,7 @@ body{display:flex;flex-direction:column}
 .srh{display:flex;justify-content:space-between;align-items:center}
 .slbl{font-size:11px;color:#8896b3;font-weight:500}
 .sval{font-family:'Space Mono',monospace;font-size:11px;color:#00ff88;font-weight:700}
+.snote{font-size:10px;color:#8896b3;line-height:1.4}
 input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:3px;background:rgba(255,255,255,.07);border-radius:2px;outline:none;cursor:pointer}
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:13px;height:13px;border-radius:50%;background:#00ff88;cursor:pointer}
 .trow-s{display:flex;justify-content:space-between;align-items:center;margin-top:4px}
@@ -911,7 +912,7 @@ html,body{overscroll-behavior:none}
   <div class="load" id="loadBox">
     <label>Preload <input type="range" id="sPre" min="0" max="100" value="50" aria-label="Preload"><span id="dPre">Normal</span></label>
     <label>Afterload <input type="range" id="sAfter" min="0" max="100" value="50" aria-label="Afterload"><span id="dAfter">Normal</span></label>
-    <span class="load-read" id="loadRead">EDV 120 · ESV 50 · SV 70 · EF 58% · CO 4.9</span>
+    <span class="load-read" id="loadRead">EDV 125 · ESV 45 · SV 80 · EF 64% · CO 5.6 · 132/77</span>
   </div>
 </div>
 </div>
@@ -930,6 +931,10 @@ html,body{overscroll-behavior:none}
       <div class="srow"><div class="srh"><span class="slbl">ST Offset</span><span class="sval" id="dST">0.0 mV</span></div><input type="range" id="sST" min="-30" max="30" value="0" aria-label="ST offset"></div>
       <div class="srow"><div class="srh"><span class="slbl">T-wave Amplitude</span><span class="sval" id="dTA">100 %</span></div><input type="range" id="sTA" min="0" max="200" value="100" aria-label="T-wave amplitude"></div>
       <div class="srow"><div class="srh"><span class="slbl">P-wave Amplitude</span><span class="sval" id="dPA">100 %</span></div><input type="range" id="sPA" min="0" max="200" value="100" aria-label="P-wave amplitude"></div>
+    </div>
+    <div class="ssec"><div class="ssect">Ventricular function</div>
+      <div class="srow"><div class="srh"><span class="slbl">Ejection Fraction</span><span class="sval" id="dEF">64 %</span></div><input type="range" id="sEF" min="15" max="80" value="64" step="1" aria-label="Ejection fraction"></div>
+      <div class="snote">Baseline at normal preload and afterload. The Loads readout shows the EF of each beat.</div>
     </div>
     <div class="ssec"><div class="ssect">Display</div>
       <div class="srow"><div class="srh"><span class="slbl">Gain</span><span class="sval" id="dGain">10 mm/mV</span></div><input type="range" id="sGain" min="5" max="40" value="10" aria-label="ECG gain"></div>
@@ -955,7 +960,7 @@ html,body{overscroll-behavior:none}
 <script src="js/heartload.js"></script>
 <script>(function(){
 'use strict';
-var S={rhythm:RHYTHMS[0],bpm:70,pr:160,qrs:80,qt:400,st:0,tAmp:1,pAmp:1,gain:10,speed:25,showGrid:false,showCond:true,masterIdx:0,isch:{terr:'off',pat:'nste',sev:0.8},murmur:null,murKind:null,elyte:null};
+var S={rhythm:RHYTHMS[0],bpm:70,pr:160,qrs:80,qt:400,st:0,tAmp:1,pAmp:1,gain:10,speed:25,ef:64,showGrid:false,showCond:true,masterIdx:0,isch:{terr:'off',pat:'nste',sev:0.8},murmur:null,murKind:null,elyte:null};
 var ischPicked=false;
 var QUIZ_LEN=6;
 var quiz={on:false,phase:'id',case:null,answer:null,left:1,revealed:false,correct:0,asked:0,lastId:null,prev12:false,deck:[],i:0,idCorrect:0,murCorrect:0,murAsked:0,txCorrect:0,view12:null,opts:[]};
@@ -2904,7 +2909,7 @@ function quizRelayout(){
 }
 function startQuiz(){
   if(quiz.on)return;
-  quiz.prevState={rhythm:S.rhythm,bpm:S.bpm,pr:S.pr,qrs:S.qrs,qt:S.qt,st:S.st,tAmp:S.tAmp,pAmp:S.pAmp,gain:S.gain,speed:S.speed,showGrid:S.showGrid,showCond:S.showCond,isch:{terr:S.isch.terr,pat:S.isch.pat,sev:S.isch.sev},murmur:S.murmur,murKind:S.murKind,elyte:S.elyte,leads:[traces[0]&&traces[0].lead,traces[1]&&traces[1].lead],show12:show12,paused:paused,soundOn:soundOn};
+  quiz.prevState={rhythm:S.rhythm,bpm:S.bpm,pr:S.pr,qrs:S.qrs,qt:S.qt,st:S.st,tAmp:S.tAmp,pAmp:S.pAmp,gain:S.gain,speed:S.speed,ef:S.ef,showGrid:S.showGrid,showCond:S.showCond,isch:{terr:S.isch.terr,pat:S.isch.pat,sev:S.isch.sev},murmur:S.murmur,murKind:S.murKind,elyte:S.elyte,leads:[traces[0]&&traces[0].lead,traces[1]&&traces[1].lead],show12:show12,paused:paused,soundOn:soundOn};
   setMenuOpen(false);setIschOpen(false);setMurOpen(false);setElyteOpen(false);setLoadOpen(false);applyMurmur(null);applyElyte(null,{keepView:true});
   if(paused)setPaused(false);
   quiz.on=true;quiz.correct=0;quiz.asked=0;quiz.lastId=null;quiz.prev12=show12;quiz.case=null;
@@ -2925,7 +2930,7 @@ function exitQuiz(){
   var bq=document.getElementById('btnQuiz');if(bq)bq.classList.remove('on');
   var p=quiz.prevState;
   if(p){
-    S.rhythm=p.rhythm;S.bpm=p.bpm;S.pr=p.pr;S.qrs=p.qrs;S.qt=p.qt;S.st=p.st;S.tAmp=p.tAmp;S.pAmp=p.pAmp;S.gain=p.gain;S.speed=p.speed;S.showGrid=p.showGrid;S.showCond=p.showCond;
+    S.rhythm=p.rhythm;S.bpm=p.bpm;S.pr=p.pr;S.qrs=p.qrs;S.qt=p.qt;S.st=p.st;S.tAmp=p.tAmp;S.pAmp=p.pAmp;S.gain=p.gain;S.speed=p.speed;S.ef=p.ef==null?64:p.ef;S.showGrid=p.showGrid;S.showCond=p.showCond;
     applyIsch({terr:p.isch.terr,pat:p.isch.pat,sev:p.isch.sev,keepView:true});
     applyElyte(p.elyte||null,{keepView:true});
     applyMurmur(p.murmur);S.murKind=p.murKind;updateMurUI();
@@ -3195,6 +3200,8 @@ function syncSliders(){
   sv('sPA',S.pAmp*100);tx('dPA',Math.round(S.pAmp*100)+' %');
   sv('sGain',S.gain);tx('dGain',S.gain+' mm/mV');
   sv('sSpeed',S.speed);tx('dSpeed',S.speed+' mm/s');
+  sv('sEF',S.ef);tx('dEF',Math.round(S.ef)+' %');
+  if(window.HeartLoad)HeartLoad.setEF(S.ef/100);
 }
 function initSettings(){
   function bind(sid,did,key,xf,fmt){
@@ -3215,6 +3222,9 @@ function initSettings(){
   bind('sPA','dPA','pAmp',function(v){return v/100;},function(v){return Math.round(v)+' %';});
   bind('sGain','dGain','gain',null,function(v){return Math.round(v)+' mm/mV';});
   bind('sSpeed','dSpeed','speed',null,function(v){return Math.round(v)+' mm/s';});
+  bind('sEF','dEF','ef',null,function(v){return Math.round(v)+' %';});
+  var slEF=document.getElementById('sEF');
+  if(slEF)slEF.addEventListener('input',function(){if(window.HeartLoad)HeartLoad.setEF(S.ef/100);paintLoad();});
   var slBpm=document.getElementById('sBPM');
   if(slBpm)slBpm.addEventListener('input',function(){setDirectHR(parseFloat(slBpm.value));});
   var sp=document.getElementById('sp'),sov=document.getElementById('sov'),settingsFocus=null;

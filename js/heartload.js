@@ -1,12 +1,15 @@
-/* Preload, afterload and the ventricular volumes they set.
+/* Preload, afterload, contractility and the ventricular volumes they set.
    Preload fills the ventricle; Frank-Starling turns that stretch into stroke volume
    up to a plateau, then a short descending limb. Afterload is the pressure the
    ventricle must beat before the semilunar valves open, so it lengthens
-   isovolumetric contraction, shortens ejection and leaves a larger end-systolic volume. */
+   isovolumetric contraction, shortens ejection and leaves a larger end-systolic volume.
+   The ejection-fraction slider sets baseline contractility at normal preload and
+   afterload. Preload and afterload still raise or lower the EF of each beat. */
 var HeartLoad = (function () {
   'use strict';
 
   var targetP = 0.5, targetA = 0.5, preload = 0.5, afterload = 0.5;
+  var targetEF = 0.64, efBase = 0.64;
   var last = 0;
   var beat = { edv: 120, esv: 50, sv: 70, ef: 58, co: 4.9, sys: 120, dia: 80, ivc: 48, ejectMs: 260 };
   var live = { vol: 1, empty: 0, eject: 0, avOpen: 1, phase: 'fill' };
@@ -33,6 +36,7 @@ var HeartLoad = (function () {
 
   function setPreload(v) { targetP = clamp(+v, 0, 1); }
   function setAfterload(v) { targetA = clamp(+v, 0, 1); }
+  function setEF(v) { targetEF = clamp(+v, 0.15, 0.8); }
 
   function volumes(rr, qt, type, bpm) {
     var diastole = Math.max(80, rr - qt);
@@ -44,9 +48,11 @@ var HeartLoad = (function () {
     var edv = 124 * venous * (0.7 + 0.3 * fillTime) * (0.84 + 0.16 * kick);
     edv = clamp(edv, 46, 198);
 
-    var contract = starling(edv);
-    /* Higher afterload: the ventricle ejects a smaller fraction and stops at a larger ESV. */
-    var ef = clamp(0.7 * contract * (1.12 - 0.5 * afterload), 0.16, 0.8);
+    /* Baseline EF is the fraction ejected at normal preload and afterload.
+       Starling and afterload then move the EF of this beat around that baseline. */
+    var starlingGain = starling(edv) / starling(125);
+    var afterGain = (1.12 - 0.5 * afterload) / (1.12 - 0.5 * 0.5);
+    var ef = clamp(efBase * starlingGain * afterGain, 0.12, 0.82);
     var esv = edv * (1 - ef);
     var sv = edv - esv;
     var hr = Math.max(20, bpm || 70);
@@ -58,13 +64,15 @@ var HeartLoad = (function () {
     var pp = 18 + 34 * (sv / 70) * (1.08 - 0.28 * afterload);
     var sys = dia + pp;
 
-    var ivc = 26 + 78 * afterload;
+    /* A weaker ventricle takes longer to reach aortic pressure. */
+    var inotrope = clamp(efBase / 0.64, 0.35, 1.25);
+    var ivc = (26 + 78 * afterload) * (1.22 - 0.22 * inotrope);
     var ejectMs = (210 + 40 * (sv / 70)) * (1.14 - 0.38 * afterload);
 
     beat = {
       edv: edv, esv: esv, sv: sv, ef: ef * 100, co: co,
       sys: sys, dia: dia, ivc: ivc, ejectMs: ejectMs,
-      preload: preload, afterload: afterload, kick: kick, fillTime: fillTime
+      preload: preload, afterload: afterload, efBase: efBase, kick: kick, fillTime: fillTime
     };
     return beat;
   }
@@ -77,6 +85,7 @@ var HeartLoad = (function () {
     last = now;
     preload = lerp(preload, targetP, 1 - Math.exp(-dt / 140));
     afterload = lerp(afterload, targetA, 1 - Math.exp(-dt / 140));
+    efBase = lerp(efBase, targetEF, 1 - Math.exp(-dt / 140));
 
     var rr = Math.max(220, opt.rr || 857);
     var qt = opt.qt || 400;
@@ -155,7 +164,7 @@ var HeartLoad = (function () {
     return {
       edv: beat.edv, esv: beat.esv, sv: beat.sv, ef: beat.ef, co: beat.co,
       sys: beat.sys, dia: beat.dia, ivc: beat.ivc, ejectMs: beat.ejectMs,
-      preload: preload, afterload: afterload, kick: beat.kick,
+      preload: preload, afterload: afterload, efBase: efBase, kick: beat.kick,
       vol: live.vol, empty: live.empty, eject: live.eject, avOpen: live.avOpen,
       phase: live.phase
     };
@@ -164,8 +173,10 @@ var HeartLoad = (function () {
   return {
     setPreload: setPreload,
     setAfterload: setAfterload,
+    setEF: setEF,
     preload: function () { return targetP; },
     afterload: function () { return targetA; },
+    ef: function () { return targetEF; },
     step: step,
     state: snapshot
   };
