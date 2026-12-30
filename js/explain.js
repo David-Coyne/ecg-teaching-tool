@@ -183,7 +183,7 @@
   function haemoAim() {
     var read = rectOf($('loadRead'));
     var bar = rectOf($('loadBar'));
-    var bp = rectOf($('vBP')) || rectOf($('vBP12'));
+    var bp = rectOf($('vBP')) || rectOf($('vBP12')) || rectOf($('mBPv'));
     var b = (read && read.width > 40) ? read : ((bar && bar.height > 18 && bar.width > 40) ? bar : bp);
     if (!b) return heartAim('heart');
     var short = window.innerHeight < 520;
@@ -375,6 +375,8 @@
       rhythm: s.rhythm
     };
     if (s.rhythm && s.rhythm.id !== 'nsr' && window.EcgLive) EcgLive.setRhythmId('nsr');
+    if (window.EcgLive && EcgLive.closePhoneSheet) EcgLive.closePhoneSheet();
+    else if (document.body.classList.contains('phone-sheet')) document.body.classList.remove('phone-sheet');
     if (window.EcgLive && EcgLive.setPaused) EcgLive.setPaused(false);
     open = true;
     ended = false;
