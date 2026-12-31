@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-AU">
 <head>
 <meta charset="UTF-8">
 <meta http-equiv="Cache-Control" content="no-store">
@@ -415,20 +415,30 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:13px;heigh
 .rbtns::-webkit-scrollbar{display:none}
 .hquick{display:flex;gap:6px;align-items:center}
 .nav-scrim{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:55;border:0;padding:0}
-.orient-scrim{display:none;position:fixed;inset:0;z-index:194;border:0;padding:0;background:rgba(6,11,24,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.orient-scrim{display:none;position:fixed;inset:0;z-index:300;border:0;padding:0;background:#060b18}
 .orient-scrim.show{display:block}
-body.orient-on .hdr,body.orient-on .main,body.orient-on .cbar,body.orient-on .rbar,body.orient-on #tbar{filter:blur(8px);pointer-events:none}
-.orient-hint{display:none;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:196;width:min(260px,calc(100vw - 48px));aspect-ratio:1;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:22px 20px;background:#121c38;border:1px solid rgba(0,255,136,.32);border-radius:16px;box-shadow:0 18px 48px rgba(0,0,0,.5);text-align:center}
+body.orient-on .hdr,body.orient-on .main,body.orient-on .cbar,body.orient-on .rbar,body.orient-on #tbar,body.orient-on .phone-dock,body.orient-on #loadBar,body.orient-on .explain-root{pointer-events:none}
+.orient-hint{display:none;position:fixed;inset:0;z-index:301;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:max(28px,env(safe-area-inset-top)) max(24px,env(safe-area-inset-right)) max(28px,env(safe-area-inset-bottom)) max(24px,env(safe-area-inset-left));background:#060b18;text-align:center}
 .orient-hint.show{display:flex}
-.orient-hint p{margin:0;font-size:14px;line-height:1.4;color:#e8edf8}
-.orient-hint button{padding:8px 16px;min-height:40px;border-radius:8px;border:1px solid rgba(0,255,136,.4);background:rgba(0,255,136,.12);color:#00ff88;font-size:13px;font-weight:700;cursor:pointer}
-.orient-phone{width:64px;height:64px;display:flex;align-items:center;justify-content:center}
-.orient-phone-body{width:28px;height:46px;border:2.5px solid #00ff88;border-radius:6px;position:relative;animation:phone-rotate 2.2s ease-in-out infinite}
-.orient-phone-body:after{content:'';position:absolute;bottom:4px;left:50%;margin-left:-4px;width:8px;height:8px;border-radius:50%;background:#00ff88}
+.orient-hint p{margin:0;max-width:16em;font-size:22px;line-height:1.35;font-weight:700;color:#e8edf8}
+.orient-phone{width:120px;height:120px;display:flex;align-items:center;justify-content:center}
+.orient-phone-body{width:46px;height:78px;border:3px solid #00ff88;border-radius:10px;position:relative;animation:phone-rotate 2.2s ease-in-out infinite;box-shadow:0 0 24px rgba(0,255,136,.18)}
+.orient-phone-body:before{content:'';position:absolute;top:6px;left:50%;margin-left:-8px;width:16px;height:3px;border-radius:2px;background:rgba(0,255,136,.7)}
+.orient-phone-body:after{content:'';position:absolute;bottom:7px;left:50%;margin-left:-5px;width:10px;height:10px;border-radius:50%;background:#00ff88}
 @keyframes phone-rotate{0%,18%{transform:rotate(0)}40%,62%{transform:rotate(90deg)}82%,100%{transform:rotate(0)}}
+.orient-arrow{width:148px;height:148px;position:absolute;pointer-events:none}
+.orient-stage{position:relative;width:148px;height:148px;display:flex;align-items:center;justify-content:center}
+@media (prefers-reduced-motion:reduce){
+  .orient-phone-body{animation:none;transform:rotate(90deg)}
+}
+@media (orientation:portrait) and (max-width:699px) and ((pointer:coarse) or (hover:none) or (max-width:500px)){
+  .orient-scrim,.orient-scrim.show{display:block}
+  .orient-hint,.orient-hint.show{display:flex}
+  body .hdr,body .main,body .cbar,body .phone-dock,body #loadBar,body .sp,body .sov{pointer-events:none}
+}
 @media (orientation:landscape){
   .orient-hint,.orient-hint.show,.orient-scrim,.orient-scrim.show{display:none!important}
-  body.orient-on .hdr,body.orient-on .main,body.orient-on .cbar,body.orient-on .rbar,body.orient-on #tbar{filter:none;pointer-events:auto}
+  body.orient-on .hdr,body.orient-on .main,body.orient-on .cbar,body.orient-on .rbar,body.orient-on #tbar,body.orient-on .phone-dock,body.orient-on #loadBar,body.orient-on .explain-root{pointer-events:auto}
 }
 @media (orientation:landscape) and (max-height:560px){
   .phases{display:none!important}
@@ -627,8 +637,6 @@ html,body{overscroll-behavior:none}
   body.quiz-on.lead12 .hfoot{display:none}
   .p12grid{grid-template-rows:repeat(6,minmax(0,1fr));overflow:hidden}
   .p12strip{height:32px}
-  .orient-hint{width:min(220px,calc(100vw - 32px));padding:16px 14px;gap:10px}
-  .orient-hint p{font-size:13px}
   #txFx{left:6px;right:6px;padding:6px 8px}
 }
 @media (max-width:380px){
@@ -758,7 +766,6 @@ html,body{overscroll-behavior:none}
   body.quiz-on .phone-dock,body.quiz-on .phone-vitals{display:none}
   body.explain-on .phone-dock{display:none}
   body.explain-on .phone-vitals{display:flex}
-  .orient-hint,.orient-scrim{display:none!important}
 }
 @media (max-width:699px) and (orientation:portrait){
   .lp{flex-basis:34%}
@@ -773,23 +780,39 @@ html,body{overscroll-behavior:none}
   .phone-vitals b{font-size:24px}
 }
 @media (orientation:landscape) and (max-height:500px) and (max-width:960px){
-  .hdr{padding-top:max(4px,env(safe-area-inset-top));padding-bottom:4px}
-  .main{flex-direction:row}
-  .lp{flex:0 0 34%;width:34%;border-bottom:none;border-right:1px solid rgba(255,255,255,.08)}
-  .rp{flex:1 1 0;width:auto}
-  .phone-vitals{padding:4px 8px 0}
+  .hdr{padding-top:max(4px,env(safe-area-inset-top));padding-bottom:4px;padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right))}
+  .main{flex-direction:row;padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+  .lp{flex:0 0 32%;width:32%;border-bottom:none;border-right:1px solid rgba(255,255,255,.08)}
+  .rp{flex:1 1 0;width:auto;min-width:0}
+  .phone-vitals{padding:4px 8px 0;gap:6px}
   .phone-vitals b{font-size:22px}
-  .phone-vitals div{flex-direction:row;align-items:baseline;justify-content:space-between;padding:4px 8px}
-  body.phone-ui #loadBar{left:34%}
+  .phone-vitals div{flex-direction:row;align-items:baseline;justify-content:space-between;padding:4px 8px;min-width:0}
+  .phone-vitals .vl{font-size:10px}
+  body.phone-ui #loadBar{left:max(32%,env(safe-area-inset-left));right:env(safe-area-inset-right)}
   .hfoot{padding:4px 6px}
+  .hwrap{padding:0 4px}
   .ctr-btn{min-height:44px;font-size:13px;padding:6px 10px}
   .phases{display:none!important}
   body.lead12 .lp{flex-basis:16%;width:16%}
   body.phone-ui.lead12 .p12strip{height:44px}
-  body.phone-sheet .cbar{max-height:min(78vh,300px);bottom:calc(56px + env(safe-area-inset-bottom))}
-  .phone-dock{padding-top:6px;padding-bottom:calc(6px + env(safe-area-inset-bottom))}
+  body.phone-sheet .cbar{max-height:min(78vh,300px);bottom:calc(56px + env(safe-area-inset-bottom));left:env(safe-area-inset-left);right:env(safe-area-inset-right)}
+  .phone-dock{padding-top:6px;padding-bottom:calc(6px + env(safe-area-inset-bottom));padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right))}
   .phone-dock button{min-height:44px}
   body.phone-ui #loadBar{bottom:calc(56px + env(safe-area-inset-bottom))}
+  .lead-select{min-height:40px}
+}
+@media (orientation:landscape) and (max-height:380px) and (max-width:960px){
+  .hdr{padding-top:max(2px,env(safe-area-inset-top));padding-bottom:2px}
+  .explain-btn,.hquick .hbtn,#btnSettingsPhone,.menu-btn{min-height:40px;height:40px}
+  .menu-btn{width:40px}
+  .lp{flex-basis:30%;width:30%}
+  .phone-vitals{padding-top:2px}
+  .phone-vitals b{font-size:20px}
+  .ctr-btn{min-height:40px;padding:4px 8px;font-size:12px}
+  .phone-dock{padding-top:4px;padding-bottom:calc(4px + env(safe-area-inset-bottom))}
+  .phone-dock button{min-height:40px}
+  body.phone-ui #loadBar{bottom:calc(50px + env(safe-area-inset-bottom))}
+  body.phone-sheet .cbar{bottom:calc(50px + env(safe-area-inset-bottom));max-height:min(82vh,280px)}
 }
 </style>
 </head>
@@ -824,7 +847,7 @@ html,body{overscroll-behavior:none}
   </div>
 </header>
 <button type="button" class="nav-scrim" id="navScrim" aria-label="Close"></button>
-<button type="button" class="orient-scrim" id="orientScrim" aria-label="Dismiss" hidden></button>
+<button type="button" class="orient-scrim" id="orientScrim" aria-label="Please rotate your phone to landscape" hidden></button>
 <div class="explain-root" id="explainRoot" hidden>
   <div class="explain-spot" id="explainSpot" aria-hidden="true"></div>
   <div class="explain-wave" id="explainWave" hidden>P</div>
@@ -844,10 +867,15 @@ html,body{overscroll-behavior:none}
     <button type="button" class="explain-x" id="explainClose" aria-label="Close explanation">&#10005;</button>
   </div>
 </div>
-<div class="orient-hint" id="orientHint" role="dialog" aria-modal="true" aria-labelledby="orientHintTxt" hidden>
-  <div class="orient-phone" aria-hidden="true"><div class="orient-phone-body"></div></div>
-  <p id="orientHintTxt">Rotate to landscape for the best view of the heart and traces.</p>
-  <button type="button" id="orientHintOk">Got it</button>
+<div class="orient-hint" id="orientHint" role="dialog" aria-modal="true" aria-labelledby="orientHintTxt" tabindex="-1" hidden>
+  <div class="orient-stage" aria-hidden="true">
+    <svg class="orient-arrow" viewBox="0 0 148 148" fill="none">
+      <path d="M108 34c18 12 28 30 28 50 0 28-22 50-50 50" stroke="#00ff88" stroke-width="4" stroke-linecap="round"/>
+      <path d="M78 126l10 12 14-8" stroke="#00ff88" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <div class="orient-phone"><div class="orient-phone-body"></div></div>
+  </div>
+  <p id="orientHintTxt">Please rotate your phone to landscape</p>
 </div>
 <div class="main">
   <div class="lp" id="lp">
@@ -3305,32 +3333,87 @@ function initMobile(){
   });
   suggestLandscapeOnce();
 }
-function isPortraitPhone(){
-  return !!(window.matchMedia&&window.matchMedia('(max-width:699px) and (orientation: portrait)').matches);
+function isPhonePortrait(){
+  var w=window.innerWidth,h=window.innerHeight;
+  if(!(h>w&&w<=699))return false;
+  if(!window.matchMedia)return w<=500;
+  return window.matchMedia('(pointer: coarse)').matches||window.matchMedia('(hover: none)').matches||w<=500;
+}
+function setOrientInert(on){
+  Array.prototype.forEach.call(document.body.children,function(node){
+    if(node.id==='orientHint'||node.id==='orientScrim')return;
+    if(on){node.setAttribute('data-orient-inert','');node.setAttribute('inert','');}
+    else if(node.hasAttribute('data-orient-inert')){node.removeAttribute('data-orient-inert');node.removeAttribute('inert');}
+  });
+}
+function isPhoneLandscape(){
+  return !!(window.matchMedia&&window.matchMedia('(orientation: landscape) and (max-height:500px) and (max-width:960px)').matches);
+}
+function tryLockLandscape(allowFull){
+  if(!isPhonePortrait()&&!isPhoneLandscape())return;
+  var orient=screen.orientation;
+  function lockNow(){
+    if(!orient||typeof orient.lock!=='function')return Promise.resolve(false);
+    try{
+      var p=orient.lock('landscape');
+      if(p&&typeof p.then==='function')return p.then(function(){return true;}).catch(function(){return false;});
+      return Promise.resolve(true);
+    }catch(e){return Promise.resolve(false);}
+  }
+  function enterFullThenLock(){
+    var root=document.documentElement;
+    var full=document.fullscreenElement||document.webkitFullscreenElement;
+    var req=root.requestFullscreen||root.webkitRequestFullscreen;
+    if(full||!req)return;
+    try{
+      var fp=req.call(root);
+      if(fp&&typeof fp.then==='function')fp.then(function(){lockNow();}).catch(function(){});
+      else lockNow();
+    }catch(e){}
+  }
+  lockNow().then(function(ok){if(!ok&&allowFull)enterFullThenLock();});
+}
+function syncPhoneOrient(){
+  var el=document.getElementById('orientHint'),scrim=document.getElementById('orientScrim');
+  var on=isPhonePortrait();
+  var wasOn=document.body.classList.contains('orient-on');
+  document.body.classList.toggle('orient-on',on);
+  if(el){
+    el.classList.toggle('show',on);
+    if(on)el.removeAttribute('hidden');else el.setAttribute('hidden','');
+    if(on&&!wasOn)try{el.focus();}catch(e){}
+  }
+  if(scrim){
+    scrim.classList.toggle('show',on);
+    if(on)scrim.removeAttribute('hidden');else scrim.setAttribute('hidden','');
+  }
+  setOrientInert(on);
+  if(!on&&typeof resizeAllTraces==='function')resizeAllTraces();
+  if(!on&&typeof placePhoneLoadBar==='function')placePhoneLoadBar();
 }
 function suggestLandscapeOnce(){
-  var el=document.getElementById('orientHint'),ok=document.getElementById('orientHintOk'),scrim=document.getElementById('orientScrim');
-  if(!el)return;
-  var dismissed=false,orientFocus=null;
-  function dismiss(){
-    dismissed=true;
-    el.classList.remove('show');
-    el.setAttribute('hidden','');
-    if(scrim){scrim.classList.remove('show');scrim.setAttribute('hidden','');}
-    Array.prototype.forEach.call(document.body.children,function(node){if(node.hasAttribute&&node.hasAttribute('data-orient-inert')){node.removeAttribute('data-orient-inert');node.removeAttribute('inert');}});
-    document.body.classList.remove('orient-on');
-    if(orientFocus&&document.contains(orientFocus))orientFocus.focus();
-  }
-  if(ok)ok.addEventListener('click',dismiss);
-  if(scrim)scrim.addEventListener('click',dismiss);
-  function hideIfLandscape(){if(!isPortraitPhone())dismiss();}
+  var el=document.getElementById('orientHint'),scrim=document.getElementById('orientScrim');
+  function onGesture(){tryLockLandscape(true);}
+  if(el)el.addEventListener('pointerdown',onGesture);
+  if(scrim)scrim.addEventListener('pointerdown',onGesture);
+  document.addEventListener('pointerdown',function(){
+    if(isPhoneLandscape())tryLockLandscape(false);
+  },{once:true});
   if(window.matchMedia){
+    var phonePort=window.matchMedia('(orientation: portrait) and (max-width: 699px) and ((pointer: coarse) or (hover: none) or (max-width: 500px))');
+    if(phonePort.addEventListener)phonePort.addEventListener('change',syncPhoneOrient);
+    else if(phonePort.addListener)phonePort.addListener(syncPhoneOrient);
     var land=window.matchMedia('(orientation: landscape)');
-    if(land.addEventListener)land.addEventListener('change',function(e){if(e.matches)dismiss();});
-    else if(land.addListener)land.addListener(function(e){if(e.matches)dismiss();});
+    if(land.addEventListener)land.addEventListener('change',syncPhoneOrient);
+    else if(land.addListener)land.addListener(syncPhoneOrient);
   }
-  window.addEventListener('orientationchange',hideIfLandscape);
-  window.addEventListener('resize',hideIfLandscape);
+  window.addEventListener('orientationchange',syncPhoneOrient);
+  window.addEventListener('resize',syncPhoneOrient);
+  if(window.visualViewport)window.visualViewport.addEventListener('resize',syncPhoneOrient);
+  document.addEventListener('fullscreenchange',function(){
+    if((document.fullscreenElement||document.webkitFullscreenElement)&&(isPhoneLandscape()||isPhonePortrait()))tryLockLandscape(false);
+  });
+  syncPhoneOrient();
 }
 function initQuiz(){
   document.getElementById('btnQuiz').addEventListener('click',function(){if(quiz.on)exitQuiz();else startQuiz();});
