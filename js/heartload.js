@@ -10,6 +10,7 @@ var HeartLoad = (function () {
 
   var targetP = 0.5, targetA = 0.5, preload = 0.5, afterload = 0.5;
   var targetEF = 0.64, efBase = 0.64;
+  var struct = { edvMul: 1, sysAdd: 0, diaAdd: 0, ppMul: 1, motion: 1 };
   var last = 0;
   var beat = { edv: 120, esv: 50, sv: 70, ef: 58, co: 4.9, sys: 120, dia: 80, ivc: 48, ejectMs: 260 };
   var live = { vol: 1, empty: 0, eject: 0, avOpen: 1, phase: 'fill' };
@@ -37,6 +38,15 @@ var HeartLoad = (function () {
   function setPreload(v) { targetP = clamp(+v, 0, 1); }
   function setAfterload(v) { targetA = clamp(+v, 0, 1); }
   function setEF(v) { targetEF = clamp(+v, 0.15, 0.8); }
+  function setStruct(next) {
+    struct = next ? {
+      edvMul: next.edvMul == null ? 1 : next.edvMul,
+      sysAdd: next.sysAdd || 0,
+      diaAdd: next.diaAdd || 0,
+      ppMul: next.ppMul == null ? 1 : next.ppMul,
+      motion: next.motion == null ? 1 : next.motion
+    } : { edvMul: 1, sysAdd: 0, diaAdd: 0, ppMul: 1, motion: 1 };
+  }
 
   function volumes(rr, qt, type, bpm) {
     var diastole = Math.max(80, rr - qt);
@@ -45,8 +55,8 @@ var HeartLoad = (function () {
     /* Venous return sets the filling pressure. Diastole and the atrial kick decide
        how much of that filling the ventricle actually receives. */
     var venous = 0.5 + 1.02 * preload;
-    var edv = 124 * venous * (0.7 + 0.3 * fillTime) * (0.84 + 0.16 * kick);
-    edv = clamp(edv, 46, 198);
+    var edv = 124 * venous * (0.7 + 0.3 * fillTime) * (0.84 + 0.16 * kick) * (struct.edvMul || 1);
+    edv = clamp(edv, 46, 240);
 
     /* Baseline EF is the fraction ejected at normal preload and afterload.
        Starling and afterload then move the EF of this beat around that baseline. */
@@ -60,9 +70,9 @@ var HeartLoad = (function () {
 
     /* Aortic pressure. Afterload raises diastolic pressure; stroke volume sets pulse pressure.
        Very high preload with a falling stroke volume widens the ventricle without raising output. */
-    var dia = 58 + 46 * afterload - 8 * (1 - preload);
-    var pp = 18 + 34 * (sv / 70) * (1.08 - 0.28 * afterload);
-    var sys = dia + pp;
+    var dia = 58 + 46 * afterload - 8 * (1 - preload) + (struct.diaAdd || 0);
+    var pp = (18 + 34 * (sv / 70) * (1.08 - 0.28 * afterload)) * (struct.ppMul || 1);
+    var sys = dia + pp + (struct.sysAdd || 0);
 
     /* A weaker ventricle takes longer to reach aortic pressure. */
     var inotrope = clamp(efBase / 0.64, 0.35, 1.25);
@@ -174,6 +184,8 @@ var HeartLoad = (function () {
     setPreload: setPreload,
     setAfterload: setAfterload,
     setEF: setEF,
+    setStruct: setStruct,
+    motion: function () { return struct.motion; },
     preload: function () { return targetP; },
     afterload: function () { return targetA; },
     ef: function () { return targetEF; },

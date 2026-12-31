@@ -54,6 +54,7 @@ var Heart3D = (function () {
       tmp: new THREE.Vector3(), tmp2: new THREE.Vector3(), tmp3: new THREE.Vector3(), last: performance.now()
     };
     setPlane('ext');
+    if (typeof HeartStruct === 'object' && HeartStruct.attach) HeartStruct.attach(model);
     fit();
     return model;
   }

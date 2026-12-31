@@ -51,6 +51,10 @@ var HeartSection = (function () {
   /* Displacement field of the beating heart: radial wall motion towards each
      cavity, descent of the atrioventricular plane, and fibrillatory quiver. */
   function warp(x, y) {
+    if (typeof HeartStruct === 'object' && HeartStruct.morph) {
+      var mp = HeartStruct.morph(x, y);
+      x = mp[0]; y = mp[1];
+    }
     P.x = x; P.y = y;
     pull(x, y, CAV.lv, W.lvx, W.lvy);
     pull(x, y, CAV.rv, W.rvx, W.rvy);
@@ -183,7 +187,12 @@ var HeartSection = (function () {
     for (i = 0; i < S.leaflets.length; i++) {
       m = S.leaflets[i]; d = m.userData.d;
       var opened = K.clamp(open[d.v], 0, 1);
-      var ang = K.lerp(d.shut, d.open, opened) * RAD;
+      var angDeg = K.lerp(d.shut, d.open, opened);
+      if (typeof HeartStruct === 'object' && HeartStruct.samAngle) {
+        var sam = HeartStruct.samAngle(d, opened, open.eject);
+        if (sam != null) angDeg = sam;
+      }
+      var ang = angDeg * RAD;
       warp(d.x, d.y);
       m.position.x = P.x; m.position.y = P.y;
       m.rotation.z = ang - Math.PI / 2;
@@ -289,6 +298,9 @@ var HeartSection = (function () {
     { id: 'lvOut', kind: 'art', color: RED, n: 12, pts: [[0.62, -0.82, -0.12], [0.4, -0.4, -0.12], [0.22, 0.1, -0.12], [0.17, 0.6, -0.1]] },
     { id: 'ao', kind: 'art', color: RED, n: 16, pts: [[0.17, 0.6, -0.1], [0.04, 0.94, -0.22], [-0.2, 1.2, -0.26], [-0.14, 1.5, -0.28], [0.12, 1.62, -0.42], [0.38, 1.48, -0.62], [0.48, 1.08, -0.72], [0.48, 0.5, -0.76]] },
     { id: 'mr', kind: 'regurg', mur: 'mr', color: RED, n: 6, pts: [[0.62, -0.1, -0.12], [0.62, 0.14, -0.12], [0.66, 0.34, -0.12], [0.7, 0.54, -0.12]] },
+    { id: 'asJet', kind: 'jet', mur: 'as', color: RED, n: 7, pts: [[0.18, 0.42, -0.12], [0.17, 0.58, -0.12], [0.1, 0.78, -0.14], [0.02, 0.96, -0.18]] },
+    { id: 'hocmJet', kind: 'jet', mur: 'hocm', color: RED, n: 6, pts: [[0.34, -0.08, -0.12], [0.24, 0.12, -0.12], [0.18, 0.32, -0.12], [0.16, 0.52, -0.12]] },
+    { id: 'msJet', kind: 'jet', mur: 'ms', color: RED, n: 5, pts: [[0.64, 0.28, -0.12], [0.62, 0.12, -0.12], [0.6, -0.08, -0.12], [0.58, -0.32, -0.12]] },
     { id: 'tr', kind: 'regurg', mur: 'tr', color: BLUE, n: 6, pts: [[-0.58, -0.1, -0.12], [-0.6, 0.14, -0.12], [-0.64, 0.36, -0.12], [-0.66, 0.58, -0.12]] },
     { id: 'ar', kind: 'regurg', mur: 'ar', color: RED, n: 6, pts: [[0.17, 0.62, -0.12], [0.18, 0.36, -0.12], [0.26, 0.0, -0.12], [0.42, -0.4, -0.12]] },
     { id: 'pr', kind: 'regurg', mur: 'pr', color: BLUE, n: 6, pts: [[-0.13, 0.62, -0.1], [-0.14, 0.36, -0.12], [-0.16, 0.0, -0.12], [-0.24, -0.4, -0.12]] },
@@ -310,6 +322,7 @@ var HeartSection = (function () {
     else if (f.kind === 'av') s = 0.7 * open[f.id] * (0.22 + 0.95 * (open.early || 0) + 1.1 * (m.kick || 0)) * (0.55 + 0.7 * pre);
     else if (f.kind === 'art') s = 1.05 * (m.eject || 0) * svN * (f.id === 'ao' || f.id === 'lvOut' ? open.aoGate : open.pvGate);
     else if (f.kind === 'regurg') s = 0.7 * (f.mur === 'mr' || f.mur === 'tr' ? m.eject || 0 : 1 - (m.eject || 0));
+    else if (f.kind === 'jet') s = f.mur === 'ms' ? 0.55 * (open.mv || 0) * (0.4 + 0.8 * (open.early || 0)) : 0.95 * (m.eject || 0);
     else if (f.kind === 'shunt') s = 0.48 * (f.mur === 'vsd' ? m.eject || 0 : 0.65 + 0.35 * (m.eject || 0));
     return s * hr * (1 - (m.stall || 0));
   }
@@ -344,10 +357,10 @@ var HeartSection = (function () {
     if (S.cond) S.cond(m, dt);
     for (var i = 0; i < S.warped.length; i++) applyWarp(S.warped[i]);
     S.slab.geometry.computeVertexNormals();
-    poseValves(open);
+    poseValves({ mv: open.mv, tv: open.tv, ao: open.ao, pv: open.pv, eject: m.eject || 0 });
     var jitter = (m.vfib ? 0.03 : 0) + (m.mur === 'hocm' ? 0.02 * (m.eject || 0) : 0) + (m.pea ? 0.008 : 0);
     S.flows.forEach(function (f) {
-      var on = !f.mur || f.mur === m.mur;
+      var on = !f.mur || f.mur === m.mur || (m.struct === 'hcm' && f.mur === 'mr');
       f.mesh.visible = on;
       if (on) f.advance(speedOf(f, m, open), dt, jitter, W.t, (m.stall || 0) > 0.5);
     });
@@ -417,6 +430,7 @@ var HeartSection = (function () {
 
   return {
     build: build, update: update, setField: setField, warp: warp, P: P,
+    get group() { return S && S.group; },
     /* [name, x, y, colour, short name for narrow panes] */
     labels: [
       ['RA', -0.63, 0.45, '#cfe0ff'], ['LA', 0.65, 0.42, '#ffd2d8'], ['RV', -0.45, -0.4, '#cfe0ff'], ['LV', 0.64, -0.5, '#ffd2d8'],

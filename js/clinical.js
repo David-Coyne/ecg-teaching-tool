@@ -347,3 +347,127 @@ var QUIZ_CASES=[
     txOpts:['pci','lyse','aspirin','observe','pace','amiodarone','defib','cardiovert'],
     txWhy:'New LBBB with ischaemic symptoms is treated as a STEMI equivalent. Emergency PCI is first-line. Isolated chronic LBBB in a well patient is not.'}
 ];
+/* Structural heart disease. Geometry, ECG, loads and sounds are applied from these records. */
+var STRUCTURAL={
+  lvh:{id:'lvh',name:'LVH',full:'Left ventricular hypertrophy',short:'LVH',
+    badge:'LVH · concentric walls, strain pattern',
+    murmur:null,s4:true,s3:false,
+    ef:68,edvMul:0.92,sysAdd:18,diaAdd:8,ppMul:1,motion:1,
+    desc:'Concentric left ventricular hypertrophy thickens the septum and free wall and shrinks the cavity. The ECG shows high QRS voltage with lateral ST depression and T-wave inversion — the strain pattern. A fourth heart sound is common because the stiff ventricle resists filling.',
+    tags:['Thick LV walls','Sokolow–Lyon voltage','Strain ST–T','S4']},
+  hcm:{id:'hcm',name:'HCM',full:'Hypertrophic cardiomyopathy',short:'HCM',
+    badge:'HCM · septal hypertrophy, LVOT obstruction',
+    murmur:'hocm',s4:true,s3:false,
+    ef:74,edvMul:0.78,sysAdd:4,diaAdd:2,ppMul:0.92,motion:1.05,
+    desc:'Asymmetric septal hypertrophy narrows the left ventricular outflow tract. Systolic anterior motion of the mitral valve adds obstruction and mitral regurgitation. Look for deep narrow Q waves in the lateral and inferior leads, high voltage, and a harsh ejection murmur that gets louder with Valsalva.',
+    tags:['Septal bulge','Deep narrow Q waves','LVOT murmur','SAM']},
+  dcm:{id:'dcm',name:'DCM',full:'Dilated cardiomyopathy',short:'DCM',
+    badge:'DCM · dilated thin-walled ventricles',
+    murmur:null,s4:false,s3:true,
+    ef:28,edvMul:1.28,sysAdd:-12,diaAdd:-2,ppMul:0.72,motion:0.62,
+    desc:'The ventricles dilate and the walls thin. Ejection fraction falls, stroke volume drops and a third heart sound appears in early diastole. The ECG often shows low-normal voltage or poor R-wave progression; left bundle branch block is common but is not forced on here.',
+    tags:['Dilated chambers','Thin walls','EF reduced','S3'],crit:false},
+  as:{id:'as',name:'AS',full:'Aortic stenosis',short:'AS',
+    badge:'Aortic stenosis · calcified narrowed valve',
+    murmur:'as',s4:true,s3:false,
+    ef:62,edvMul:0.96,sysAdd:-8,diaAdd:4,ppMul:0.7,motion:0.95,
+    desc:'The aortic cusps are thickened and calcified and open poorly. The left ventricle hypertrophies against the fixed obstruction. Listen for a crescendo–decrescendo ejection systolic murmur radiating to the carotids, a soft S2, and often an S4. Pulse pressure narrows as stenosis worsens.',
+    tags:['Calcified cusps','Ejection systolic murmur','Soft S2','LVH']},
+  ar:{id:'ar',name:'AR',full:'Aortic regurgitation',short:'AR',
+    badge:'Aortic regurgitation · diastolic leak',
+    murmur:'ar',s4:false,s3:true,
+    ef:58,edvMul:1.32,sysAdd:22,diaAdd:-22,ppMul:1.55,motion:1,
+    desc:'The aortic valve fails to shut, so blood leaks back into the left ventricle in diastole. The ventricle dilates to hold the extra volume. The pulse pressure widens, the apex is displaced, and an early diastolic decrescendo murmur is heard at the left sternal edge.',
+    tags:['Wide pulse pressure','LV dilation','Early diastolic murmur','Displaced apex']},
+  mr:{id:'mr',name:'MR',full:'Mitral regurgitation',short:'MR',
+    badge:'Mitral regurgitation · LA and LV volume load',
+    murmur:'mr',s4:false,s3:true,
+    ef:60,edvMul:1.22,sysAdd:-4,diaAdd:-4,ppMul:0.95,motion:0.95,
+    desc:'The mitral leaflets do not coapt, so part of the stroke volume returns to the left atrium in systole. The left atrium and left ventricle enlarge. The murmur is pansystolic at the apex and radiates to the axilla. An S3 may appear once the ventricle is volume-loaded.',
+    tags:['LA enlargement','Pansystolic murmur','LV dilation','S3 if severe']},
+  ms:{id:'ms',name:'MS',full:'Mitral stenosis',short:'MS',
+    badge:'Mitral stenosis · LA enlargement, P mitrale',
+    murmur:'ms',s4:false,s3:false,
+    ef:62,edvMul:0.82,sysAdd:-6,diaAdd:0,ppMul:0.88,motion:0.9,
+    desc:'The mitral valve orifice narrows, usually after rheumatic disease. The left atrium enlarges and its pressure rises, while the left ventricle is underfilled. The ECG may show P mitrale: a broad bifid P wave in lead II and a biphasic P in V1. Listen for a loud S1, an opening snap and a mid-diastolic rumble.',
+    tags:['LA enlargement','P mitrale','Opening snap','Mid-diastolic rumble']},
+  rvh:{id:'rvh',name:'RVH',full:'Right ventricular hypertrophy',short:'RVH',
+    badge:'RVH · thick right ventricle, pulmonary hypertension',
+    murmur:null,s4:true,s3:false,
+    ef:60,edvMul:1,sysAdd:2,diaAdd:4,ppMul:0.9,motion:0.92,
+    desc:'Pressure overload from pulmonary hypertension thickens the right ventricular wall and can bow the septum leftward. The ECG shows right axis deviation, a dominant R wave in V1 and deep S waves in V5–V6, often with right ventricular strain.',
+    tags:['Thick RV wall','Dominant R in V1','Right axis','RV strain']},
+  effusion:{id:'effusion',name:'Effusion',full:'Pericardial effusion',short:'Effusion',
+    badge:'Pericardial effusion · low voltage, alternans',
+    murmur:null,s4:false,s3:false,muffle:true,
+    ef:56,edvMul:0.86,sysAdd:-16,diaAdd:-4,ppMul:0.78,motion:0.7,
+    desc:'Fluid in the pericardial sac separates the heart from the chest wall, so QRS voltage falls. The heart may swing in the fluid, giving electrical alternans. A large effusion can impair filling: blood pressure drops, heart sounds are muffled, and the pulse pressure narrows.',
+    tags:['Low QRS voltage','Electrical alternans','Muffled sounds','Watch for tamponade'],crit:true}
+};
+var STRUCT_ECG={
+  lvh:{
+    I:{r:1.35,s:0.7,t:-0.7,st:-0.12},aVL:{r:1.45,s:0.6,t:-0.85,st:-0.16},
+    V1:{r:0.45,s:1.7,t:0.4},V2:{r:0.5,s:1.85,t:0.7},V3:{r:0.7,s:1.45},
+    V4:{r:1.35,s:0.7,t:-0.35,st:-0.08},V5:{r:1.85,s:0.45,t:-1.15,st:-0.22},V6:{r:1.7,s:0.4,t:-1.05,st:-0.2},
+    II:{r:1.2,t:-0.35,st:-0.06}
+  },
+  hcm:{
+    I:{q:3.2,r:1.4,t:-0.8,st:-0.1},aVL:{q:3.4,r:1.5,t:-0.9,st:-0.12},
+    II:{q:2.6,r:1.25,t:-0.4},III:{q:2.4,r:1.1},aVF:{q:2.8,r:1.15,t:-0.35},
+    V4:{q:1.8,r:1.3},V5:{q:3.0,r:1.7,t:-1.1,st:-0.16},V6:{q:2.8,r:1.55,t:-1.0,st:-0.14},
+    V1:{s:1.45,r:0.55},V2:{s:1.6,r:0.6}
+  },
+  dcm:{
+    I:{r:0.72,s:0.8},II:{r:0.7},V1:{r:0.45,s:0.85},V2:{r:0.4,s:0.9},V3:{r:0.5},
+    V4:{r:0.62},V5:{r:0.7,t:0.75},V6:{r:0.72,t:0.8},volt:0.78
+  },
+  as:{
+    I:{r:1.25,t:-0.45,st:-0.08},aVL:{r:1.3,t:-0.55,st:-0.1},
+    V1:{s:1.45},V2:{s:1.55},V5:{r:1.55,t:-0.9,st:-0.16},V6:{r:1.45,t:-0.8,st:-0.14}
+  },
+  ar:{
+    I:{q:1.6,r:1.35,t:1.15},aVL:{q:1.4,r:1.3,t:1.1},
+    V5:{q:1.7,r:1.55,t:1.2},V6:{q:1.6,r:1.45,t:1.15},
+    V1:{s:1.35},V2:{s:1.4}
+  },
+  mr:{
+    II:{p:1.15,pWide:1.35,r:1.15},V1:{p:1.2,pWide:1.3},
+    V5:{r:1.3,t:1.05},V6:{r:1.25},I:{r:1.15}
+  },
+  ms:{
+    II:{p:1.35,pWide:1.85},III:{p:1.2,pWide:1.6},aVF:{p:1.25,pWide:1.7},
+    V1:{p:1.45,pWide:1.5,pNeg:1},I:{p:1.1,pWide:1.4}
+  },
+  rvh:{
+    I:{r:0.45,s:1.7},aVL:{r:0.4,s:1.4},III:{r:1.7,s:0.4},aVF:{r:1.45},
+    V1:{r:2.4,s:0.25,t:-0.9,st:-0.14},V2:{r:1.8,s:0.4,t:-0.55,st:-0.08},
+    V5:{r:0.55,s:1.55},V6:{r:0.45,s:1.7}
+  },
+  effusion:{volt:0.42,alt:1}
+};
+QUIZ_CASES.push(
+  {id:'st-hcm',rhythm:'nsr',struct:'hcm',murmur:'hocm',vitals:{sys:118,dia:74},
+    scene:'22-year-old with exertional syncope. The apex is forceful. Look at the septum on the cutaway and the Q waves on the ECG.',
+    txPrompt:'Most appropriate next investigation?',
+    txCorrect:['echo'],
+    txOpts:['echo','observe','defib','cardiovert','adenosine','pci','atropine','fluids'],
+    txWhy:'Hypertrophic cardiomyopathy needs echocardiography to measure wall thickness and outflow obstruction. Deep narrow Q waves and a harsh ejection murmur support the diagnosis.'},
+  {id:'st-dcm',rhythm:'nsr',struct:'dcm',vitals:{sys:98,dia:68},
+    scene:'54-year-old with progressive breathlessness and ankle swelling. The cutaway shows a large, poorly contracting left ventricle.',
+    txPrompt:'Most appropriate next investigation?',
+    txCorrect:['echo'],
+    txOpts:['echo','observe','pci','defib','fluids','adenosine','atropine','pace'],
+    txWhy:'Dilated cardiomyopathy is confirmed with echocardiography: a dilated left ventricle and a reduced ejection fraction. An S3 and low-normal QRS voltage fit the picture.'},
+  {id:'st-as',rhythm:'nsr',struct:'as',murmur:'as',vitals:{sys:112,dia:78},
+    scene:'79-year-old with exertional chest pain and a recent faint. The aortic cusps look thickened and open poorly.',
+    txPrompt:'Most appropriate next investigation?',
+    txCorrect:['echo'],
+    txOpts:['echo','observe','pci','defib','adenosine','atropine','cardiovert','fluids'],
+    txWhy:'Symptomatic aortic stenosis needs urgent echocardiography and valve-team review. The ejection systolic murmur and narrowed pulse pressure support the diagnosis.'},
+  {id:'st-lvh',rhythm:'nsr',struct:'lvh',vitals:{sys:168,dia:96},
+    scene:'67-year-old with long-standing hypertension. The left ventricular walls look thick and the cavity is small.',
+    txPrompt:'Most appropriate next step?',
+    txCorrect:['echo'],
+    txOpts:['echo','observe','pci','defib','adenosine','atropine','fluids','lyse'],
+    txWhy:'Left ventricular hypertrophy from hypertension is assessed with echocardiography. High lateral voltage and a strain pattern on the ECG support the diagnosis; treat the blood pressure.'}
+);
