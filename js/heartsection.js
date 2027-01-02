@@ -309,6 +309,10 @@ var HeartSection = (function () {
   ];
 
   function buildFlows(g) {
+    if (typeof HeartFlow === 'object' && HeartFlow.build) {
+      HeartFlow.build(g);
+      return;
+    }
     FLOWS.forEach(function (spec) { S.flows.push(new K.Flow(g, spec)); });
   }
 
@@ -358,6 +362,10 @@ var HeartSection = (function () {
     for (var i = 0; i < S.warped.length; i++) applyWarp(S.warped[i]);
     S.slab.geometry.computeVertexNormals();
     poseValves({ mv: open.mv, tv: open.tv, ao: open.ao, pv: open.pv, eject: m.eject || 0 });
+    if (typeof HeartFlow === 'object' && HeartFlow.update) {
+      HeartFlow.update(m, open, dt);
+      return;
+    }
     var jitter = (m.vfib ? 0.03 : 0) + (m.mur === 'hocm' ? 0.02 * (m.eject || 0) : 0) + (m.pea ? 0.008 : 0);
     S.flows.forEach(function (f) {
       var on = !f.mur || f.mur === m.mur || (m.struct === 'hcm' && f.mur === 'mr');
