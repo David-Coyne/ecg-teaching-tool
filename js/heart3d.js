@@ -17,6 +17,7 @@ var Heart3D = (function () {
     root.add(sec);
     if (typeof HeartExt === 'object') HeartExt.build(ext, H);
     HeartSection.build(sec, H);
+    if (typeof HeartFlow === 'object' && HeartFlow.buildExt) HeartFlow.buildExt(ext);
 
     /* Conduction system: the sinoatrial node at the SVC–right atrial junction, the AV node at the crest of the septum. */
     function node(x, y, hex) {
@@ -83,7 +84,7 @@ var Heart3D = (function () {
     model.sec.visible = cut;
     model.light.intensity = cut ? 0.25 : 0;
     var key = document.getElementById('flowKey');
-    if (key) key.hidden = !cut;
+    if (key) key.hidden = false;
     if (!cut) model.labels.forEach(function (L) { L.el.style.display = 'none'; });
   }
 
@@ -125,7 +126,10 @@ var Heart3D = (function () {
     if (!model || !mech) return;
     fit();
     var now = performance.now();
-    var dt = K.clamp(now - model.last, 0, 50);
+    /* Flow, valves and the section follow the cardiac clock passed in by the monitor.
+       Pause sends a zero step, so leaflets and particles stay where the beat stopped. */
+    var dt = mech.flowDt == null ? K.clamp(now - model.last, 0, 50) : K.clamp(mech.flowDt, 0, 80);
+    if (mech.paused) dt = 0;
     model.last = now;
 
     /* AV valves follow ventricular filling; semilunar valves open only while the ventricles eject.
@@ -166,6 +170,7 @@ var Heart3D = (function () {
       placeLabels();
     } else if (typeof HeartExt === 'object') {
       HeartExt.update(mech);
+      if (typeof HeartFlow === 'object' && HeartFlow.update) HeartFlow.update(mech, o, dt);
     }
   }
 

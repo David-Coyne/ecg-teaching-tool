@@ -910,7 +910,7 @@ html,body{overscroll-behavior:none}
       <canvas id="hc" role="img" aria-label="Animated three-dimensional heart"></canvas>
       <div class="horbit" id="horbit" aria-hidden="true"></div>
       <div id="viewLead" aria-live="polite">Lead II · frontal plane</div>
-      <div id="flowKey" hidden>
+      <div id="flowKey">
         <span class="deoxy"><i></i>Deoxygenated</span>
         <span class="oxy"><i></i>Oxygenated</span>
       </div>
@@ -2137,6 +2137,7 @@ function animHeart(eff,ctx){
       stall:(type==='vfib')?0.94:(type==='pea'||still)?0.98:0,
       pea:type==='pea'||still,vfib:type==='vfib'&&!still,
       mur:S.murmur,struct:S.struct,bpm:eff.bpm,simMs:simMs,type:type,
+      paused:paused,flowDt:window.HeartFlow&&HeartFlow.clockDt?HeartFlow.clockDt(simMs,paused):null,
       cond:{prog:(ctx.hasQRS===false||still||type==='vfib'||tMs<qS-12||tMs>qE+25)?-1:(tMs-(qS-12))/(qE-qS+37),
         lb:type==='lbbb',rb:type==='rbbb',retro:type==='vtach'||type==='chb',chaos:type==='vfib'&&!still,show:S.showCond}
     });
