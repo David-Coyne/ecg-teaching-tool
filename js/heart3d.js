@@ -111,13 +111,13 @@ var Heart3D = (function () {
   function valveLimits(mur) {
     var L = { mv: [0, 1], tv: [0, 1], ao: [0, 1], pv: [0, 1] };
     if (mur === 'ms') L.mv[1] = 0.26;
-    if (mur === 'mr') L.mv[0] = 0.4;
+    if (mur === 'mr') L.mv[0] = 0.58;
     if (mur === 'as') L.ao[1] = 0.3;
     if (mur === 'hocm') L.ao[1] = 0.6;
-    if (mur === 'ar') L.ao[0] = 0.36;
+    if (mur === 'ar') L.ao[0] = 0.5;
     if (mur === 'ps') L.pv[1] = 0.3;
     if (mur === 'pr') L.pv[0] = 0.36;
-    if (mur === 'tr') L.tv[0] = 0.4;
+    if (mur === 'tr') L.tv[0] = 0.55;
     return L;
   }
 
